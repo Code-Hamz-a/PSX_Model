@@ -1,0 +1,25 @@
+# Data pipeline configuration.
+# Paths are relative to the project root.
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  external: data/external
+
+psx:
+  # Daily market summary (all symbols, OHLCV) published by PSX after market close.
+  market_summary_url: "https://dps.psx.com.pk/download/mkt_summary/{date}.Z"
+  # Earliest date for which PSX currently serves these files.
+  start_date: "2014-01-01"
+  # Be polite to the PSX server.
+  request_delay_seconds: 1.0
+  timeout_seconds: 30
+  max_retries: 3
+  user_agent: "Mozilla/5.0 (PSX-AI research project)"
+  # Company pages (profile, financials, announcements) for the knowledge base.
+  # PSX Terms of Use apply; a public or commercial product needs a PSX data licence.
+  company_url: "https://dps.psx.com.pk/company/{symbol}"
+  company_delay_seconds: 1.5
+  # Re-download a company page only if the saved copy is older than this.
+  company_max_age_days: 7

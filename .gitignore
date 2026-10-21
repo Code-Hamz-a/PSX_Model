@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environment / secrets
+.env
+
+# Data and model artifacts (too large for git; rebuild with the pipeline)
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+models/*
+!**/.gitkeep
+
+# Notebooks / OS / IDE
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+logs/
+*.log
+
+# Colab bundle
+dist/
