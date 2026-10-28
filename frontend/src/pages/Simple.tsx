@@ -4,17 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useSymbols } from "../api/hooks";
 import { Async, Card } from "../components/ui";
 import { NAV } from "../nav";
-import { WatchlistTable } from "./Dashboard";
-
-export function Watchlist() {
-  return (
-    <>
-      <h1 className="page-title">Watchlist &amp; Alerts</h1>
-      <div className="page-sub">Saved in this browser. Price alerts are planned for a later phase.</div>
-      <Card title="My Watchlist"><WatchlistTable /></Card>
-    </>
-  );
-}
 
 export function Companies() {
   const [q, setQ] = useState("");

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity, Bot, BrainCircuit, Briefcase, Building2, Calculator, ChartColumn, ChartLine, CircleHelp,
+  Activity, Bell, Bot, BrainCircuit, Briefcase, Building2, Calculator, ChartColumn, ChartLine, CircleHelp,
   FileSpreadsheet, Filter, Gauge, LayoutDashboard, LayoutGrid, List, Newspaper, PieChart, Settings,
   Sparkles, Star, CandlestickChart, Timer, CalendarDays, CalendarRange,
 } from "lucide-react";
@@ -21,12 +21,18 @@ export const NAV: NavItem[] = [
   { label: "Stock Details", path: "/stocks", icon: FileSpreadsheet },
   { label: "AI Recommendation", path: "/recommendations", icon: Sparkles },
   { label: "Portfolio (Virtual)", path: "/portfolio", icon: Briefcase },
-  { label: "Watchlist & Alerts", path: "/watchlist", icon: Star },
+  {
+    label: "Watchlist & Alerts", path: "/watchlist", icon: Star,
+    children: [
+      { label: "My Watchlist", path: "/watchlist", icon: Star },
+      { label: "Alerts & Notifications", path: "/alerts", icon: Bell },
+    ],
+  },
   { label: "Model Performance", path: "/model", icon: Gauge },
   { label: "Sectors Performance", path: "/sectors", icon: PieChart },
-  { label: "AI Chat Bot", path: "/chat", icon: Bot, phase: "Phase 6" },
-  { label: "News & Research", path: "/news", icon: Newspaper, phase: "Phase 5 (NLP)" },
-  { label: "AI Prediction", path: "/prediction", icon: BrainCircuit, phase: "Phase 4 (Deep Learning)" },
+  { label: "AI Chat Bot", path: "/chat", icon: Bot },
+  { label: "News & Research", path: "/news", icon: Newspaper },
+  { label: "AI Prediction", path: "/prediction", icon: BrainCircuit },
   { label: "Company Workspace", path: "/workspace", icon: Building2, phase: "Phase 6" },
   { label: "Fundamental Analysis", path: "/fundamentals", icon: Calculator },
   { label: "Financial Statements", path: "/financials", icon: ChartColumn },
@@ -41,6 +47,6 @@ export const NAV: NavItem[] = [
   { label: "Technical Analysis", path: "/technical", icon: Activity },
   { label: "Heat Map", path: "/heatmap", icon: LayoutGrid },
   { label: "All Listed Companies", path: "/companies", icon: List },
-  { label: "Settings", path: "/settings", icon: Settings, phase: "Later" },
-  { label: "Help & Support", path: "/help", icon: CircleHelp, phase: "Later" },
+  { label: "Settings", path: "/settings", icon: Settings },
+  { label: "Help & Support", path: "/help", icon: CircleHelp },
 ];

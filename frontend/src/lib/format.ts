@@ -26,3 +26,6 @@ export const date = (iso: string) =>
 
 export const trendClass = (v: number | null | undefined) =>
   v == null || v === 0 ? "muted" : v > 0 ? "up" : "down";
+
+/** CSS class of an AI label pill: "Strong Buy" -> "strong-buy", "HOLD" -> "hold". */
+export const labelClass = (l: string | null | undefined) => (l ?? "hold").toLowerCase().replace(" ", "-");

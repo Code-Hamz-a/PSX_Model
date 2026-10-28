@@ -37,6 +37,7 @@ psx-evaluate-ensemble = "psx_ai.models.ensemble:main"
 psx-build-knowledge = "psx_ai.knowledge.build:main"
 psx-chat-benchmark = "psx_ai.chat.benchmark:main"
 psx-update-indices = "psx_ai.data.indices:main"
+psx-update-news = "psx_ai.news.feeds:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

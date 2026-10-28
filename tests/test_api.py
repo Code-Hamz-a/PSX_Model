@@ -41,6 +41,7 @@ def client(tmp_path):
         "company_name": ["AAA Ltd", "BBB Ltd", "CCC Ltd"], "sector": ["Cement", "Banks", "Power"],
         "prob_5": [0.62, 0.41, 0.5], "rank_5": [1.0, 0.33, 0.67], "signal_5": ["BUY", "SELL", "HOLD"],
         "prob_lgbm_5": [0.60, 0.42, 0.5], "prob_dl_5": [0.64, 0.40, np.nan],
+        "score_5": [100.0, 33.3, 66.7], "label_5": ["Strong Buy", "Sell", "Hold"],
         "source": "LightGBM + dl_lstm ensemble (test)",
     }).to_parquet(processed / "predictions_latest.parquet")
     (models / "lgbm_h5").mkdir(parents=True)
@@ -135,6 +136,55 @@ def test_sectors(client):
     assert banks["stocks"] == 1 and banks["decliners"] == 1
     assert banks["best_symbol"] == "BBB"
     assert items[0]["sector"] == "Power"  # largest traded value first
+    assert len(banks["trend"]) == 29 and banks["trend"][-1] < 100  # BBB falls every day
+    assert banks["market_cap"] is None  # no share counts without the knowledge base
+    assert banks["ret_6m"] is None  # not enough history in the fixture
+
+
+def test_sector_market_cap():
+    from psx_ai.api.analytics import sector_performance
+    snap = pd.DataFrame({
+        "symbol": ["A", "B"], "sector": ["X", "X"], "close": [10.0, 20.0], "traded_value_20": [1.0, 1.0],
+        "change_pct": [0.01, -0.02], "traded_value": [5.0, 5.0],
+        **{c: [0.1, 0.2] for c in ["ret_1w", "ret_1m", "ret_3m", "ret_6m", "ret_1y", "ret_ytd"]},
+    })
+    row = sector_performance(snap, {"A": 100, "B": None}).iloc[0]
+    assert row["market_cap"] == 1000.0  # only members with a known share count
+    assert row["ret_1y"] == pytest.approx(0.15)
+
+
+@pytest.fixture
+def chat(client, monkeypatch):
+    from psx_ai.chat import assistant, retrieval
+    monkeypatch.setattr(retrieval, "_index", lambda: [{"symbol": s, "company_name": f"{s} Ltd"} for s in ["AAA", "BBB", "CCC"]])
+    monkeypatch.setattr(assistant.llm, "available_models", lambda: [])  # no local LLM in tests
+    return lambda q: client.post("/api/chat", json={"message": q}).json()
+
+
+def test_chat_top_picks(chat):
+    r = chat("Top stocks to buy this week")
+    assert r["source"] == "data" and r["disclaimer"]
+    table = r["blocks"][0]
+    assert [row["symbol"] for row in table["rows"]] == ["AAA"]
+    assert table["rows"][0]["signal"] == "Strong Buy"
+
+
+def test_chat_roman_urdu_and_fallback_horizon(chat):
+    r = chat("Agle saal ke liye konsa share lun?")
+    assert "abhi train nahi hua" in r["reply"]  # no 252-session model in the fixture
+    assert r["blocks"][0]["rows"][0]["symbol"] == "AAA"
+
+
+def test_chat_avoid_symbol_and_sector(chat):
+    assert chat("Kin shares se bachna chahiye?")["blocks"][0]["rows"][0]["symbol"] == "BBB"
+    r = chat("BBB ka kya haal hai?")
+    assert r["blocks"][0]["rows"][0]["symbol"] == "BBB" and "**BBB**" in r["reply"]
+    assert chat("cement sector kaisa hai")["blocks"][0]["title"] == "Cement"
+
+
+def test_chat_help_and_unknown(chat):
+    assert chat("hello")["source"] == "help"
+    assert chat("what is the weather")["source"] == "help"
 
 
 def test_breadth(client):
@@ -166,3 +216,13 @@ def test_port_guard(monkeypatch):
         busy = srv.getsockname()[1]
         assert port_in_use("127.0.0.1", busy)
     assert not port_in_use("127.0.0.1", busy)
+
+
+def test_news_and_announcements_empty_without_data(client):
+    r = client.get("/api/news").json()
+    assert r["items"] == [] and "lexicon" in r["sentiment_method"]
+    assert client.get("/api/announcements").json() == []
+
+
+def test_predictions_list_horizons(client):
+    assert client.get("/api/predictions?horizon=5").json()["horizons"] == [5]

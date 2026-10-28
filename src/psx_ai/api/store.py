@@ -15,7 +15,7 @@ from typing import Any, Callable
 import numpy as np
 import pandas as pd
 
-from psx_ai.api.analytics import breadth_history, build_snapshot, sector_performance
+from psx_ai.api.analytics import breadth_history, build_snapshot, sector_performance, sector_trends
 from psx_ai.config import PROJECT_ROOT, data_path
 
 EOD_COLUMNS = [
@@ -77,6 +77,7 @@ class DataStore:
         self._indices_official = _Cached(processed / "indices_official.parquet", pd.read_parquet)
         self._indices_history = _Cached(processed / "indices_history.parquet", pd.read_parquet)
         self._companies = _Cached(processed / "knowledge" / "index.json", _load_companies)
+        self._news = _Cached(processed / "news.parquet", pd.read_parquet)
         self._json: dict[Path, _Cached] = {}
         self._derived_cache: dict[str, tuple[tuple, Any]] = {}
 
@@ -113,6 +114,15 @@ class DataStore:
             return {}
 
     @property
+    def news(self) -> pd.DataFrame:
+        """Tagged RSS business news, newest first (empty until psx-update-news has run)."""
+        try:
+            return self._news.get()
+        except FileNotFoundError:
+            return pd.DataFrame(columns=["id", "published", "source", "title", "summary", "link", "image",
+                                         "category", "tags", "symbols", "sector", "sentiment", "sentiment_score"])
+
+    @property
     def predictions(self) -> pd.DataFrame:
         return self._predictions.get()
 
@@ -132,8 +142,16 @@ class DataStore:
 
     @property
     def sectors(self) -> pd.DataFrame:
-        snap = self.snapshot
-        return self._derived("sectors", (snap,), lambda: sector_performance(snap))
+        snap, companies, eod = self.snapshot, self.companies, self.eod
+
+        def build():
+            shares = {s: c.get("equity", {}).get("shares") for s, c in companies.items()}
+            out = sector_performance(snap, shares)
+            trends = sector_trends(eod, snap)
+            out["trend"] = out["sector"].map(lambda s: trends.get(s, []))
+            return out
+
+        return self._derived("sectors", (snap, companies, eod), build)
 
     @property
     def breadth(self) -> pd.DataFrame:

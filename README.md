@@ -1,4 +1,4 @@
-# PSX AI Trading Assistant
+# StockNova: AI-Powered PSX Assistant
 
 Prediction platform for the Pakistan Stock Exchange (PSX): data pipeline, machine learning,
 deep learning and NLP models, and a dashboard that serves their output.
@@ -131,7 +131,10 @@ change, so after the daily pipeline run just refresh the browser.
 | `GET /api/predictions?horizon=5&signal=BUY` | AI recommendations |
 | `GET /api/model/performance` | model performance |
 | `GET /api/screener` | stock screener, heat map, virtual portfolio prices |
-| `GET /api/sectors` | sectors performance (median stock return per sector) |
+| `GET /api/sectors` | sectors performance (median stock return, market cap, 30-session trend per sector) |
+| `GET /api/news?category=PSX` | News & Research: RSS business news (Dawn, Business Recorder), tagged by category, ticker, sector and word-list sentiment |
+| `GET /api/announcements?symbols=OGDC,LUCK` | PSX company announcements / filings (PDF links) from the knowledge base |
+| `POST /api/chat` | AI chatbot: answers from our own data (picks, market, sectors, companies) in English or Roman Urdu; other questions go to the local LLM (Ollama) if running |
 | `GET /api/market/breadth?range=3M` | market overview breadth chart |
 
 Frontend structure: `src/api` (types + React Query hooks), `src/components` (layout, charts,
@@ -173,6 +176,19 @@ the pages weekly (`--retrain`).
 
 Source: https://dps.psx.com.pk/company/<SYMBOL>. PSX Terms of Use apply and financials are
 "powered by Capital Stake"; a public or commercial product needs a PSX data licence.
+
+## News
+
+```bash
+psx-update-news                  # fetch RSS feeds into data/processed/news.parquet (also run by psx-daily)
+```
+
+Feeds are listed under `news` in configs/data.yaml. Only the headline, a short summary and the
+link are stored. Sentiment is a simple finance word-list score for now; a trained NLP model is
+Phase 5.
+
+Watchlist, price alerts, notifications, profile and settings are stored in the browser
+(localStorage); there are no user accounts yet. Alerts are checked against the latest daily close.
 
 ## Indices (KSE-100, KSE-30, KMI-30, All Share)
 

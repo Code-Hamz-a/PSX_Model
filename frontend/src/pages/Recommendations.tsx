@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { usePredictions } from "../api/hooks";
 import type { Prediction } from "../api/types";
 import { Async, Card, Change, Segmented } from "../components/ui";
-import { date, pct, price } from "../lib/format";
+import { date, labelClass, pct, price } from "../lib/format";
 import { useWatchlist } from "../lib/storage";
 
 type SortKey = "score" | "upside" | "change" | "symbol";
@@ -13,9 +13,7 @@ const LABELS = ["All", "Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"];
 const PAGE_SIZES = [10, 25, 50];
 const HORIZON_SHORT: Record<number, string> = { 1: "Next day", 5: "1W", 20: "1M", 63: "3M", 126: "6M", 252: "1Y" };
 
-const labelClass = (l: string | null) => (l ?? "hold").toLowerCase().replace(" ", "-");
-
-function ScoreRing({ score }: { score: number | null }) {
+export function ScoreRing({ score }: { score: number | null }) {
   const s = score ?? 0;
   const r = 15, c = 2 * Math.PI * r;
   const color = s >= 80 ? "var(--up)" : s <= 20 ? "var(--down)" : "var(--warn)";

@@ -3,6 +3,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { AIPrediction } from "./pages/AIPrediction";
+import { Alerts } from "./pages/Alerts";
+import { Chat } from "./pages/Chat";
 import { Dashboard } from "./pages/Dashboard";
 import { FundamentalAnalysis } from "./pages/Fundamentals";
 import { HeatMap } from "./pages/HeatMap";
@@ -14,9 +17,15 @@ import { TechnicalAnalysis } from "./pages/TechnicalAnalysis";
 import { IntradayTrading, MonthlyTrading, YearlyTrading } from "./pages/Trading";
 import { ModelPerformance } from "./pages/ModelPerformance";
 import { Recommendations } from "./pages/Recommendations";
-import { Companies, ComingSoon, Watchlist } from "./pages/Simple";
+import { Help } from "./pages/Help";
+import { News } from "./pages/News";
+import { Profile } from "./pages/Profile";
+import { Settings } from "./pages/Settings";
+import { Companies, ComingSoon } from "./pages/Simple";
+import { Watchlist } from "./pages/Watchlist";
 import { StockDetails } from "./pages/StockDetails";
 import "./styles.css";
+import "./pages.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -32,10 +41,17 @@ createRoot(document.getElementById("root")!).render(
             <Route path="recommendations" element={<Recommendations />} />
             <Route path="model" element={<ModelPerformance />} />
             <Route path="watchlist" element={<Watchlist />} />
+            <Route path="alerts" element={<Alerts />} />
+            <Route path="prediction" element={<AIPrediction />} />
+            <Route path="news" element={<News />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="help" element={<Help />} />
             <Route path="companies" element={<Companies />} />
             <Route path="market" element={<MarketOverview />} />
             <Route path="screener" element={<Screener />} />
             <Route path="sectors" element={<Sectors />} />
+            <Route path="chat" element={<Chat />} />
             <Route path="heatmap" element={<HeatMap />} />
             <Route path="technical" element={<TechnicalAnalysis />} />
             <Route path="technical/:symbol" element={<TechnicalAnalysis />} />

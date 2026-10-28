@@ -23,3 +23,11 @@ psx:
   company_delay_seconds: 1.5
   # Re-download a company page only if the saved copy is older than this.
   company_max_age_days: 7
+
+news:
+  # Free RSS feeds (headline, summary and link only; articles stay on the publisher's site).
+  feeds:
+    - name: Dawn
+      url: "https://www.dawn.com/feeds/business"
+    - name: Business Recorder
+      url: "https://www.brecorder.com/feeds/markets"

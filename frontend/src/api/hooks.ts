@@ -1,6 +1,6 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import type {
-  BreadthPoint, Candle, Fundamentals, IndexCard, IndexHistory, MarketSummary, ModelPerformance, Movers, Overview,
+  Announcement, BreadthPoint, Candle, ChatResponse, NewsItem, Fundamentals, IndexCard, IndexHistory, MarketSummary, ModelPerformance, Movers, Overview,
   PredictionList, Range, ScreenerRow, SectorRow, SeriesPoint, SignalLabel, StockProfile, TradeSetup,
   StockDetail, SymbolInfo,
 } from "./types";
@@ -16,6 +16,17 @@ async function get<T>(path: string): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, body.detail ?? `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, data.detail ?? `Request failed (${res.status})`);
   }
   return res.json();
 }
@@ -141,5 +152,24 @@ export const useTradeSetup = (symbol: string | undefined) =>
     queryKey: ["trade-setup", symbol],
     queryFn: () => get<TradeSetup>(`/trading/setup/${symbol}`),
     enabled: !!symbol,
+    staleTime: STALE,
+  });
+
+export const useChat = () =>
+  useMutation({ mutationFn: (message: string) => post<ChatResponse>("/chat", { message }) });
+
+export const useNews = (category?: string, limit = 60) =>
+  useQuery({
+    queryKey: ["news", category, limit],
+    queryFn: () => get<{ items: NewsItem[]; sentiment_method: string }>(
+      `/news?limit=${limit}${category ? `&category=${encodeURIComponent(category)}` : ""}`),
+    staleTime: STALE,
+  });
+
+export const useAnnouncements = (symbols?: string[], limit = 30) =>
+  useQuery({
+    queryKey: ["announcements", symbols?.join(","), limit],
+    queryFn: () => get<Announcement[]>(
+      `/announcements?limit=${limit}${symbols?.length ? `&symbols=${symbols.join(",")}` : ""}`),
     staleTime: STALE,
   });

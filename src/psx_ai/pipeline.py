@@ -39,6 +39,16 @@ def _update_indices() -> None:
     indices.build_history()
 
 
+def _update_news() -> None:
+    """RSS business news. Feeds being down must not fail the daily run."""
+    from psx_ai.news.feeds import update_news
+
+    try:
+        update_news()
+    except Exception as exc:
+        log.warning("News update failed: %s", exc)
+
+
 def run_daily(retrain: bool = False) -> None:
     steps = [
         ("download", lambda: download_market_summaries(date.today() - timedelta(days=LOOKBACK_DAYS), date.today())),
@@ -64,6 +74,7 @@ def run_daily(retrain: bool = False) -> None:
             knowledge.parse_pages(symbols()),
         )))
     steps.append(("knowledge cards", lambda: knowledge.write_cards(symbols())))
+    steps.append(("news", _update_news))
 
     for name, step in steps:
         t0 = time.perf_counter()

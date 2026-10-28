@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -190,6 +190,8 @@ class PredictionList(BaseModel):
     as_of: date
     horizon: int
     source: str | None = None
+    # Every horizon with live predictions (sessions ahead), e.g. [5, 20].
+    horizons: list[int] = []
     items: list[Prediction]
 
 
@@ -234,7 +236,11 @@ class SectorRow(BaseModel):
     ret_1w: float | None
     ret_1m: float | None
     ret_3m: float | None
+    ret_6m: float | None = None
+    ret_1y: float | None = None
     ret_ytd: float | None
+    market_cap: float | None = None
+    trend: list[float] = []
     best_symbol: str | None
     best_change: float | None
     worst_symbol: str | None
@@ -352,3 +358,47 @@ class ModelPerformance(BaseModel):
     backtest_summary: dict[str, dict[str, float | None]]
     equity_curve: list[dict]
     feature_importance: list[dict]
+
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    # Structured parts shown under the text, e.g. {"type": "table", "title", "columns", "rows"}.
+    blocks: list[dict]
+    as_of: date
+    source: str  # "data" (our pipeline outputs), "llm:<model>" (local Ollama) or "help"
+    followups: list[str]
+    disclaimer: str | None = None
+
+
+class NewsItem(BaseModel):
+    id: str
+    published: datetime
+    source: str
+    title: str
+    summary: str
+    link: str
+    image: str | None
+    category: str
+    tags: list[str]
+    symbols: list[str]
+    sector: str | None
+    sentiment: str  # lexicon-based: Positive / Negative / Neutral
+    sentiment_score: int
+
+
+class NewsList(BaseModel):
+    items: list[NewsItem]
+    sentiment_method: str
+
+
+class Announcement(BaseModel):
+    symbol: str
+    company_name: str | None
+    date: date
+    category: str | None
+    title: str
+    pdf_url: str | None

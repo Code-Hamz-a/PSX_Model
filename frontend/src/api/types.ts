@@ -117,6 +117,7 @@ export interface PredictionList {
   as_of: string;
   horizon: number;
   source: string | null;
+  horizons: number[];
   items: Prediction[];
 }
 
@@ -173,8 +174,13 @@ export interface SectorRow {
   ret_1w: number | null;
   ret_1m: number | null;
   ret_3m: number | null;
-  ret_6m?: number | null;
+  ret_6m: number | null;
+  ret_1y: number | null;
   ret_ytd: number | null;
+  /** Sum of shares x price over members with a known share count (PSX company pages). */
+  market_cap: number | null;
+  /** Median-member path over the last 30 sessions, starting near 100. */
+  trend: number[];
   best_symbol: string | null;
   best_change: number | null;
   worst_symbol: string | null;
@@ -336,4 +342,49 @@ export interface TradeSetup {
   typical_range_pct: number | null;
   expected_range: [number, number] | null;
   signal: { prob: number; score: number | null; label: string | null; signal: string | null; expected_return: number | null; hit_rate: number | null } | null;
+}
+
+export type ChatColumnKind = "symbol" | "text" | "price" | "pct" | "signed" | "score" | "signal" | "int" | "ratio";
+
+export interface ChatTable {
+  type: "table";
+  title: string;
+  columns: Array<{ key: string; label: string; kind: ChatColumnKind }>;
+  rows: Array<Record<string, string | number | null>>;
+}
+
+export interface ChatResponse {
+  reply: string;
+  blocks: ChatTable[];
+  as_of: string;
+  /** "data" (our pipeline outputs), "llm:<model>" (local Ollama) or "help". */
+  source: string;
+  followups: string[];
+  disclaimer: string | null;
+}
+
+export interface NewsItem {
+  id: string;
+  published: string;
+  source: string;
+  title: string;
+  summary: string;
+  link: string;
+  image: string | null;
+  category: string;
+  tags: string[];
+  symbols: string[];
+  sector: string | null;
+  /** Word-list (lexicon) score, not a trained model. */
+  sentiment: "Positive" | "Negative" | "Neutral";
+  sentiment_score: number;
+}
+
+export interface Announcement {
+  symbol: string;
+  company_name: string | null;
+  date: string;
+  category: string | null;
+  title: string;
+  pdf_url: string | null;
 }

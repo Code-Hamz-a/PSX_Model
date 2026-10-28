@@ -142,16 +142,18 @@ export function ImportanceChart({ data }: { data: Array<{ feature: string; gain:
 }
 
 /** Horizontal bars coloured green/red by sign. */
-export function SignedBarChart({ data, format }: {
+export function SignedBarChart({ data, format, rowHeight = 22, labelWidth = 200 }: {
   data: Array<{ label: string; value: number }>;
   format: (v: number) => string;
+  rowHeight?: number;
+  labelWidth?: number;
 }) {
   return (
-    <ResponsiveContainer width="100%" height={Math.max(240, data.length * 22)}>
+    <ResponsiveContainer width="100%" height={Math.max(240, data.length * rowHeight + 30)}>
       <BarChart data={data} layout="vertical" margin={{ left: 10, right: 16 }}>
         <CartesianGrid stroke="var(--border)" horizontal={false} />
         <XAxis type="number" tick={axis} tickFormatter={format} />
-        <YAxis type="category" dataKey="label" tick={axis} width={200} interval={0} />
+        <YAxis type="category" dataKey="label" tick={axis} width={labelWidth} interval={0} />
         <Tooltip {...tooltipStyle} formatter={(v) => format(Number(v))} />
         <Bar isAnimationActive={false} dataKey="value" name="Return" radius={[0, 4, 4, 0]}>
           {data.map((d) => <Cell key={d.label} fill={d.value >= 0 ? "var(--up)" : "var(--down)"} />)}

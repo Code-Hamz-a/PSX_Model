@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useIndexHistory, useMovers, useOverview, usePredictions, useStock } from "../api/hooks";
 import type { Quote, Range } from "../api/types";
 import { AreaChart, Sparkline } from "../components/charts";
-import { USER_FIRST_NAME } from "../components/Layout";
+import { useProfile } from "../lib/stores";
 import { Async, Card, Change, ProbabilityGauge, RANGES, Segmented, SignalBadge } from "../components/ui";
 import { compact, date, price, signed, trendClass } from "../lib/format";
 import { useWatchlist } from "../lib/storage";
@@ -210,9 +210,10 @@ export function MarketMovers() {
 }
 
 export function Dashboard() {
+  const firstName = useProfile().name.split(" ")[0];
   return (
     <>
-      <h1 className="page-title">{greeting()}, {USER_FIRST_NAME}! 👋</h1>
+      <h1 className="page-title">{greeting()}, {firstName}! 👋</h1>
       <div className="page-sub">Here's what's happening in the market.</div>
       <StatCards />
       <div className="grid row-2 mt">

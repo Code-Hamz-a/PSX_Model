@@ -63,12 +63,18 @@ def _median(group: pd.DataFrame, col: str) -> float | None:
     return None if pd.isna(v) else float(v)
 
 
-def sector_performance(snapshot: pd.DataFrame) -> pd.DataFrame:
-    """Per-sector median stock return.
+def _market_cap(group: pd.DataFrame, shares: dict[str, float]) -> float | None:
+    """Sum of shares x close over the members whose share count is known (PSX company pages)."""
+    caps = [shares[s] * c for s, c in zip(group["symbol"], group["close"]) if shares.get(s)]
+    return float(sum(caps)) if caps else None
+
+
+def sector_performance(snapshot: pd.DataFrame, shares: dict[str, float] | None = None) -> pd.DataFrame:
+    """Per-sector median stock return (plus market cap where share counts are known).
 
     Median rather than traded-value weighting: in a speculative rally a stock's traded value
     balloons with its price, so one stock (e.g. DSIL, +139% in a month) would dominate its
-    sector. Market-cap weights would be better but share counts are not in the dataset.
+    sector. Market cap is shown for size only (share counts come from the knowledge base).
     """
     rows = []
     for sector, g in snapshot[snapshot["traded_value_20"] > 0].groupby("sector"):
@@ -81,7 +87,8 @@ def sector_performance(snapshot: pd.DataFrame) -> pd.DataFrame:
             "advancers": int((traded["change_pct"] > 0).sum()),
             "decliners": int((traded["change_pct"] < 0).sum()),
             "traded_value": float(g["traded_value"].fillna(0).sum()),
-            **{c: _median(g, c) for c in ["change_pct", "ret_1w", "ret_1m", "ret_3m", "ret_ytd"]},
+            **{c: _median(g, c) for c in ["change_pct", "ret_1w", "ret_1m", "ret_3m", "ret_6m", "ret_1y", "ret_ytd"]},
+            "market_cap": _market_cap(g, shares or {}),
             "best_symbol": None if best is None else best["symbol"],
             "best_change": None if best is None else float(best["change_pct"]),
             "worst_symbol": None if worst is None else worst["symbol"],
@@ -100,3 +107,19 @@ def breadth_history(eod: pd.DataFrame) -> pd.DataFrame:
         "traded_value": (traded["close"] * traded["volume"]).groupby(traded["date"]).sum(),
     })
     return out.astype({"advancers": int, "decliners": int}).reset_index()
+
+
+def sector_trends(eod: pd.DataFrame, snapshot: pd.DataFrame, sessions: int = 30) -> dict[str, list[float]]:
+    """Recent path of each sector: cumulative median daily return of its traded members,
+    starting at 100 (for small trend lines)."""
+    members = snapshot[snapshot["traded_value_20"] > 0][["symbol", "sector"]]
+    dates = np.sort(eod["date"].unique())[-(sessions + 1):]
+    window = eod[eod["date"].isin(dates) & eod["symbol"].isin(members["symbol"])]
+    close = window.pivot(index="date", columns="symbol", values="adj_close").ffill()
+    daily = close.pct_change().iloc[1:]
+    sector_of = members.set_index("symbol")["sector"]
+    out = {}
+    for sector, cols in sector_of.groupby(sector_of).groups.items():
+        med = daily[[c for c in cols if c in daily]].median(axis=1).fillna(0)
+        out[sector] = [round(v, 2) for v in (100 * (1 + med).cumprod()).tolist()]
+    return out

@@ -1,11 +1,11 @@
 # Data Quality Report
 
-- Date range: **2014-01-01 to 2026-10-20**
-- Sessions: **3155**, rows: **1,162,984**
-- Symbols: **1113** total, **507** active, **606** delisted/suspended
-- Rows with no trade (volume 0): **12,775**
+- Date range: **2014-01-01 to 2026-10-27**
+- Sessions: **3160**, rows: **1,165,452**
+- Symbols: **1116** total, **509** active, **607** delisted/suspended
+- Rows with no trade (volume 0): **12,776**
 - Bad price prints blanked: **5**
-- Rows without a usable daily return (`valid_return = False`): **5,938**
+- Rows without a usable daily return (`valid_return = False`): **5,941**
 
 ## Coverage per year
 Fewer than ~245 sessions in a year means some PSX files are missing.
@@ -24,7 +24,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 |   2023 |        244 |       489 |  82029 |
 |   2024 |        246 |       521 | 100755 |
 |   2025 |        250 |       517 | 116439 |
-|   2026 |        198 |       532 |  96464 |
+|   2026 |        203 |       535 |  98932 |
 
 ## Corporate actions detected
 `marked` = XD/XB/XR on the ex-date, `unmarked` = LDCP gap without marker (splits etc.),
@@ -33,7 +33,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 
 | event         |   count |
 |:--------------|--------:|
-| marked        |    4674 |
+| marked        |    4697 |
 | unmarked      |     116 |
 | suspicious    |      18 |
 | consolidation |       6 |
@@ -43,7 +43,7 @@ The PSX file for the session before each of these dates does not exist.
 
 2015-05-20, 2015-05-27, 2015-06-12, 2015-12-22, 2016-01-05, 2016-01-11, 2016-02-29, 2016-04-14, 2016-08-26, 2016-08-31, 2016-09-19, 2016-09-26, 2018-07-20, 2021-02-10, 2023-05-19
 
-## Close outside the day's high-low range (18,558 traded rows, 1.6%)
+## Close outside the day's high-low range (18,640 traded rows, 1.6%)
 Probably how PSX computes the official closing price (not verified). Kept as-is.
 Candlestick features should not assume low <= close <= high.
 
@@ -95,16 +95,16 @@ training (ETFs and post-split sessions are common here).
 | Inv. Banks / Inv. Cos. / Securities Cos. |               35 |
 | Insurance                                |               30 |
 | Sugar & Allied Industries                |               29 |
+| Chemical                                 |               27 |
 | Food & Personal Care Products            |               27 |
-| Chemical                                 |               26 |
 | Technology & Communication               |               22 |
 | Modarabas                                |               20 |
 | Commercial Banks                         |               19 |
 | Miscellaneous                            |               19 |
 | Cement                                   |               19 |
 | Engineering                              |               18 |
-| Power Generation & Distribution          |               16 |
-| Pharmaceuticals                          |               14 |
+| Power Generation & Distribution          |               17 |
+| Pharmaceuticals                          |               15 |
 | Automobile Parts & Accessories           |               12 |
 | Paper, Board & Packaging                 |               11 |
 | Oil & Gas Marketing Companies            |               10 |
@@ -117,9 +117,9 @@ training (ETFs and post-split sessions are common here).
 | Property                                 |                6 |
 | Leather & Tanneries                      |                6 |
 | Transport                                |                6 |
-| Textile Apparel & Knitwear               |                5 |
-| Fertilizer                               |                5 |
 | Synthetic & Rayon                        |                5 |
+| Fertilizer                               |                5 |
+| Textile Apparel & Knitwear               |                4 |
 | Refinery                                 |                4 |
 | Oil & Gas Exploration Companies          |                4 |
 | Close-End Mutual Fund                    |                3 |

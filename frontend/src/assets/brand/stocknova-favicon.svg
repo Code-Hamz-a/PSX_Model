@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 0 90 72" role="img" aria-label="StockNova">
+  <!-- StockNova favicon: same mark with heavier strokes so it stays legible at 16-32 px. -->
+  <defs>
+    <linearGradient id="sn-grad" x1="10" y1="68" x2="94" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2ec27e"/>
+      <stop offset="0.55" stop-color="#16a085"/>
+      <stop offset="1" stop-color="#0e8a80"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#sn-grad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M14 65 L36 35 M14 65 L36 56 M36 35 L54 32 M36 35 L36 56 M36 35 L51 66 M36 56 L54 46 M36 56 L51 66 M54 32 L54 46 M54 46 L51 66 M54 46 L69 46 M69 46 L51 66 M54 32 L69 46 M54 32 L68.07 25.43 M54 46 L68.07 25.43 M69 46 L68.07 25.43"/>
+    <path stroke-width="4.6" d="M83.50 2.56 L84.15 12.87 L93.99 15.99 L84.39 19.80 L84.46 30.13 L77.87 22.17 L68.07 25.43 L73.60 16.71 L67.48 8.39 L77.48 10.96 Z"/>
+  </g>
+  <g fill="url(#sn-grad)"><circle cx="14" cy="65" r="5.2"/><circle cx="36" cy="35" r="5.2"/><circle cx="54" cy="32" r="5.2"/><circle cx="54" cy="46" r="5.2"/><circle cx="69" cy="46" r="5.2"/></g>
+  <g fill="#0e7c74"><circle cx="36" cy="56" r="5.2"/><circle cx="51" cy="66" r="5.2"/></g>
+</svg>

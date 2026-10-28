@@ -23,6 +23,7 @@ from psx_ai.api import schemas
 from psx_ai.api import stock_profile as sp
 from psx_ai.api import trading
 from psx_ai.api.store import DataStore
+from psx_ai.chat.assistant import Assistant
 from psx_ai.config import data_path
 from psx_ai.data.indices import MAIN_INDICES
 
@@ -30,7 +31,7 @@ app = FastAPI(title="PSX AI API", version=__version__)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -43,7 +44,7 @@ RANGE_OFFSETS = {
 # Movers ignore near-untraded stocks, like most market summaries do.
 MIN_MOVER_VOLUME = 10_000
 PKT = timezone(timedelta(hours=5))
-INDEX_NAME = "PSX AI Liquid-150"
+INDEX_NAME = "Liquid-150 Index"
 INDEX_DESCRIPTION = (
     "Equal-weighted index of the 150 most liquid PSX stocks, base 1000 in 2014. "
     "Used until KSE-100 data is added."
@@ -254,6 +255,7 @@ def predictions(
         as_of=all_preds["date"].max().date(),
         horizon=horizon,
         source=all_preds["source"].iloc[0] if "source" in all_preds and len(all_preds) else None,
+        horizons=sorted(int(c[5:]) for c in all_preds.columns if c.startswith("prob_") and c[5:].isdigit()),
         items=[
             schemas.Prediction(
                 symbol=r["symbol"], company_name=r["company_name"], sector=r["sector"],
@@ -523,6 +525,64 @@ MODEL_LABELS = {
     "dl_lstm": "LSTM (deep learning)",
     "dl_transformer": "Transformer (deep learning)",
 }
+
+
+@app.get("/api/news", response_model=schemas.NewsList)
+def news(
+    category: str | None = None,
+    symbol: str | None = None,
+    sector: str | None = None,
+    limit: int = Query(50, ge=1, le=300),
+    store: DataStore = Depends(get_store),
+):
+    """Business news from free RSS feeds (Dawn, Business Recorder), tagged by keyword rules."""
+    n = store.news
+    if category:
+        n = n[n["tags"].map(lambda t: category in list(t))]
+    if symbol:
+        n = n[n["symbols"].map(lambda s: symbol.upper() in list(s))]
+    if sector:
+        n = n[n["sector"] == sector]
+    items = [
+        {**r, "tags": list(r["tags"]), "symbols": list(r["symbols"]), "image": r["image"] or None,
+         "sector": r["sector"] if isinstance(r["sector"], str) else None, "sentiment_score": int(r["sentiment_score"])}
+        for r in n.head(limit).to_dict(orient="records")
+    ]
+    return schemas.NewsList(items=items, sentiment_method="Word-list (lexicon) score of the headline and summary; not a trained model yet.")
+
+
+@app.get("/api/announcements", response_model=list[schemas.Announcement])
+def announcements(
+    symbols: str | None = Query(None, description="Comma-separated symbols; all companies if omitted"),
+    category: str | None = None,
+    limit: int = Query(30, ge=1, le=300),
+    store: DataStore = Depends(get_store),
+):
+    """Latest PSX company announcements (filings with PDF links) from the knowledge base."""
+    wanted = {s.strip().upper() for s in symbols.split(",")} if symbols else None
+    rows = []
+    for sym, company in store.companies.items():
+        if wanted and sym not in wanted:
+            continue
+        name = (company.get("profile") or {}).get("name") or None
+        for a in company.get("announcements") or []:
+            when = pd.to_datetime(a.get("date"), errors="coerce", format="mixed")
+            if pd.isna(when) or (category and a.get("category") != category):
+                continue
+            rows.append({"symbol": sym, "company_name": name, "date": when.date(), "category": a.get("category"),
+                         "title": a.get("title") or "", "pdf_url": a.get("pdf_url")})
+    if rows:
+        names = store.symbols.set_index("symbol")["company_name"]
+        for r in rows:
+            r["company_name"] = r["company_name"] or names.get(r["symbol"])
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows[:limit]
+
+
+@app.post("/api/chat", response_model=schemas.ChatResponse)
+def chat(req: schemas.ChatRequest, store: DataStore = Depends(get_store)):
+    """StockNova AI chat: answers from our own data; other questions go to the local LLM (Ollama)."""
+    return Assistant(store).answer(req.message[:1000])
 
 
 @app.get("/api/model/performance", response_model=list[schemas.ModelPerformance])
