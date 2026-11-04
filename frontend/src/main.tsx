@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { AIPrediction } from "./pages/AIPrediction";
 import { Alerts } from "./pages/Alerts";
+import { BuySell } from "./pages/BuySell";
 import { Chat } from "./pages/Chat";
 import { Dashboard } from "./pages/Dashboard";
 import { FundamentalAnalysis } from "./pages/Fundamentals";
@@ -56,6 +57,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="technical" element={<TechnicalAnalysis />} />
             <Route path="technical/:symbol" element={<TechnicalAnalysis />} />
             <Route path="portfolio" element={<Portfolio />} />
+            <Route path="buy-sell" element={<BuySell />} />
             <Route path="trading" element={<IntradayTrading />} />
             <Route path="trading/intraday" element={<IntradayTrading />} />
             <Route path="trading/monthly" element={<MonthlyTrading />} />

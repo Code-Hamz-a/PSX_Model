@@ -30,7 +30,7 @@ export function usePortfolioValuation() {
 
 /* ---------------- summary cards ---------------- */
 
-function StatCard({ icon: Icon, label, value, sub }: { icon: LucideIcon; label: string; value: string; sub?: ReactNode }) {
+export function StatCard({ icon: Icon, label, value, sub }: { icon: LucideIcon; label: string; value: string; sub?: ReactNode }) {
   return (
     <Card>
       <div className="stat-tile">

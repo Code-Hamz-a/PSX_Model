@@ -113,6 +113,50 @@ export function usePortfolio() {
   return useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => state);
 }
 
+export interface ClosedTrade {
+  symbol: string;
+  qty: number;
+  boughtAt: string;
+  soldAt: string;
+  /** Average price of the shares held at the time of the sale, before fees. */
+  buyPrice: number;
+  sellPrice: number;
+  /** Buying fees of the sold shares + selling fee. */
+  fees: number;
+  pnl: number;
+  pnlPct: number;
+}
+
+/** Every SELL matched with what its shares cost, newest first (replayed from the transactions). */
+export function closedTrades(trades: Trade[]): ClosedTrade[] {
+  const open: Record<string, { qty: number; value: number; fees: number; since: string }> = {};
+  const closed: ClosedTrade[] = [];
+  for (const t of [...trades].reverse()) {
+    if (t.side === "BUY") {
+      const lot = (open[t.symbol] ??= { qty: 0, value: 0, fees: 0, since: t.time });
+      lot.qty += t.qty;
+      lot.value += t.qty * t.price;
+      lot.fees += t.fee;
+    } else if (t.side === "SELL" && open[t.symbol]) {
+      const lot = open[t.symbol];
+      const share = t.qty / lot.qty;
+      const buyValue = lot.value * share;
+      const buyFees = lot.fees * share;
+      const cost = buyValue + buyFees;
+      const pnl = t.qty * t.price - t.fee - cost;
+      closed.unshift({
+        symbol: t.symbol, qty: t.qty, boughtAt: lot.since, soldAt: t.time,
+        buyPrice: buyValue / t.qty, sellPrice: t.price, fees: buyFees + t.fee, pnl, pnlPct: pnl / cost,
+      });
+      lot.qty -= t.qty;
+      lot.value -= buyValue;
+      lot.fees -= buyFees;
+      if (lot.qty === 0) delete open[t.symbol];
+    }
+  }
+  return closed;
+}
+
 /** Market value and P&L given latest prices. */
 export function valuation(p: PortfolioState, prices: Record<string, number | undefined>) {
   const rows = Object.entries(p.positions).map(([symbol, pos]) => {

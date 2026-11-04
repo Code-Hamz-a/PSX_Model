@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity, Bell, Bot, BrainCircuit, Briefcase, Building2, Calculator, ChartColumn, ChartLine, CircleHelp,
+  Activity, ArrowLeftRight, Bell, Bot, BrainCircuit, Briefcase, Building2, Calculator, ChartColumn, ChartLine, CircleHelp,
   FileSpreadsheet, Filter, Gauge, LayoutDashboard, LayoutGrid, List, Newspaper, PieChart, Settings,
   Sparkles, Star, CandlestickChart, Timer, CalendarDays, CalendarRange,
 } from "lucide-react";
@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { label: "Stock Details", path: "/stocks", icon: FileSpreadsheet },
   { label: "AI Recommendation", path: "/recommendations", icon: Sparkles },
   { label: "Portfolio (Virtual)", path: "/portfolio", icon: Briefcase },
+  { label: "Buy & Sell", path: "/buy-sell", icon: ArrowLeftRight },
   {
     label: "Watchlist & Alerts", path: "/watchlist", icon: Star,
     children: [
