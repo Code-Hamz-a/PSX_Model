@@ -11,6 +11,13 @@ import pandas as pd
 # Sessions back for each return column (adjusted prices, so dividends/splits don't distort).
 RETURN_WINDOWS = {"ret_1w": 5, "ret_1m": 21, "ret_3m": 63, "ret_6m": 126, "ret_1y": 252}
 
+# Funds distribute income too, but the dividends page is about companies.
+NON_COMPANY_SECTORS = {"Exchange Traded Funds", "Close-End Mutual Fund"}
+DIVIDEND_COLUMNS = [
+    "symbol", "company_name", "sector", "close", "change_pct", "ret_1y", "traded_value_20", "market_cap",
+    "dps_ttm", "payments_ttm", "yield_ttm", "avg_yield_5y", "years_paid_5y", "last_ex_date", "last_dps", "signals",
+]
+
 
 def build_snapshot(
     eod: pd.DataFrame,
@@ -95,6 +102,72 @@ def sector_performance(snapshot: pd.DataFrame, shares: dict[str, float] | None =
             "worst_change": None if worst is None else float(worst["change_pct"]),
         })
     return pd.DataFrame(rows).sort_values("traded_value", ascending=False).reset_index(drop=True)
+
+
+def dividend_table(
+    snapshot: pd.DataFrame,
+    actions: pd.DataFrame,
+    predictions: pd.DataFrame,
+    as_of: pd.Timestamp,
+    shares: dict[str, float] | None = None,
+) -> pd.DataFrame:
+    """Dividend payers of the last 12 months with their record and AI signals, top yield first.
+
+    Amounts are estimated from PSX's price adjustment on the ex-date (prev_close - ldcp), so an
+    ex-date that also has a bonus or right issue gets no amount: its cash part cannot be separated.
+    The 5-year average adds each payment's yield at the time, so bonus shares and splits do not
+    distort it, and shows when a high current yield comes from one special payment.
+    """
+    if actions.empty:
+        return pd.DataFrame(columns=DIVIDEND_COLUMNS)
+    payments = actions[actions["ex_dividend"] & actions["adj_event"].eq("marked")
+                       & (actions["date"] > as_of - pd.Timedelta(days=5 * 365))]
+    cash = payments[~payments["ex_bonus"] & ~payments["ex_right"] & (payments["prev_close"] > payments["ldcp"])]
+    cash = cash.assign(dps=cash["prev_close"] - cash["ldcp"]).sort_values("date")
+    recent = cash[cash["date"] > as_of - pd.Timedelta(days=365)]
+
+    # A split, bonus or right after a payment changes the per-share basis: DLL's Rs 14 before its
+    # 10-for-1 split is Rs 1.40 on today's shares, and must be compared with today's price as such.
+    non_cash = actions[actions["ex_bonus"] | actions["ex_right"] | actions["adj_event"].isin(["unmarked", "consolidation"])]
+    later_events = dict(tuple(non_cash[non_cash["symbol"].isin(recent["symbol"])].groupby("symbol")))
+
+    def on_todays_shares(symbol: str, payments_: pd.DataFrame) -> pd.Series:
+        later = later_events.get(symbol)
+        if later is None:
+            return payments_["dps"]
+        factors = [later.loc[later["date"] > d, "adj_ratio"].prod() for d in payments_["date"]]
+        return payments_["dps"] * factors
+
+    is_company = ~snapshot["sector"].isin(NON_COMPANY_SECTORS) & ~snapshot["company_name"].fillna("").str.contains("(PR)", regex=False)
+    companies = snapshot[(snapshot["traded_value_20"] > 0) & is_company]
+    preds = predictions.set_index("symbol")
+    horizons = sorted(int(c[6:]) for c in preds.columns if c.startswith("score_"))
+    rows = []
+    for m in companies[companies["symbol"].isin(recent["symbol"]) & (companies["close"] > 0)].itertuples():
+        mine = recent[recent["symbol"] == m.symbol]
+        amounts = on_todays_shares(m.symbol, mine)
+        history = cash[cash["symbol"] == m.symbol]
+        years_ago = (as_of - payments.loc[payments["symbol"] == m.symbol, "date"]).dt.days // 365
+        share_count = (shares or {}).get(m.symbol)
+        signals = {}
+        if m.symbol in preds.index:
+            p = preds.loc[m.symbol]
+            signals = {str(h): {"score": float(p[f"score_{h}"]), "label": p[f"label_{h}"]}
+                       for h in horizons if pd.notna(p[f"score_{h}"])}
+        rows.append({
+            "symbol": m.symbol, "company_name": m.company_name, "sector": m.sector, "close": float(m.close),
+            "change_pct": m.change_pct, "ret_1y": m.ret_1y, "traded_value_20": float(m.traded_value_20),
+            "market_cap": float(share_count * m.close) if share_count else None,
+            "dps_ttm": float(amounts.sum()), "payments_ttm": len(mine),
+            "yield_ttm": float(amounts.sum() / m.close),
+            "avg_yield_5y": float((history["dps"] / history["prev_close"]).sum() / 5),
+            "years_paid_5y": int(years_ago[years_ago < 5].nunique()),
+            "last_ex_date": mine["date"].iloc[-1].date(), "last_dps": float(amounts.iloc[-1]),
+            "signals": signals,
+        })
+    if not rows:
+        return pd.DataFrame(columns=DIVIDEND_COLUMNS)
+    return pd.DataFrame(rows, columns=DIVIDEND_COLUMNS).sort_values("yield_ttm", ascending=False).reset_index(drop=True)
 
 
 def breadth_history(eod: pd.DataFrame) -> pd.DataFrame:

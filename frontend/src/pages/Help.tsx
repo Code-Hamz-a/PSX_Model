@@ -14,8 +14,8 @@ interface Category { name: string; sub: string; icon: LucideIcon; articles: Arti
 const CATEGORIES: Category[] = [
   {
     name: "Getting Started", sub: "Learn the basics of StockNova", icon: GraduationCap, articles: [
-      { q: "What is StockNova?", a: "StockNova is a research dashboard for the Pakistan Stock Exchange. It downloads PSX's daily market data, trains machine-learning (LightGBM) and deep-learning (LSTM) models on it, and shows the results: AI recommendations, market overview, sectors, technical analysis, a virtual portfolio and an AI chatbot.", link: ["/", "Open the Dashboard"] },
-      { q: "How fresh is the data?", a: "PSX publishes each day's prices after the market closes. The daily pipeline (psx-daily) downloads them, rebuilds features and predictions, refreshes news and company cards. Every page shows the date of the data it uses. There are no live (intraday) prices." },
+      { q: "What is StockNova?", a: "StockNova is a research dashboard for the Pakistan Stock Exchange. It downloads PSX's daily market data, trains Nova, its AI model, on it, and shows the results: AI recommendations, market overview, sectors, technical analysis, a virtual portfolio and an AI chatbot.", link: ["/", "Open the Dashboard"] },
+      { q: "How fresh is the data?", a: "PSX publishes each day's prices after the market closes. StockNova then updates its prices, predictions and news once a day. Every page shows the date of the data it uses. There are no live (intraday) prices." },
       { q: "Where is my data saved?", a: "Your watchlist, alerts, virtual portfolio, chat history and settings are saved in this browser only. Settings > Data & Privacy lets you export or delete them.", link: ["/settings", "Open Settings"] },
     ],
   },
@@ -29,7 +29,7 @@ const CATEGORIES: Category[] = [
   {
     name: "AI Features", sub: "How our AI models work", icon: BrainCircuit, articles: [
       { q: "Understanding AI recommendations", a: "Each day the models rank the 150 most liquid PSX stocks by their chance of beating the median stock over the next week (5 sessions) or month (20 sessions). The top 20% are BUY, the bottom 20% SELL and the rest HOLD.", link: ["/recommendations", "Open AI Recommendation"] },
-      { q: "What do recommendation scores mean?", a: "The AI score (0-100) is the stock's rank among the 150 stocks: 100 is the best-ranked. 'Hist. return' and targets are the average past return of stocks in the same score band in walk-forward tests, not a promise. Even the best band beats the market only a little more than half the time." },
+      { q: "What do recommendation scores mean?", a: "The AI score (0-100) is the stock's rank among the 150 stocks: 100 is the best-ranked. 'Hist. return' and targets are the average past return of stocks in the same score band in historical tests, not a promise. Even the best band beats the market only a little more than half the time." },
       { q: "How accurate are the models?", a: "Model Performance shows the out-of-sample results year by year (AUC, hit rate, backtest after trading costs). Stock prediction is hard: the edge is small but measurable.", link: ["/model", "Open Model Performance"] },
       { q: "What can the AI chatbot answer?", a: "Top picks, stocks to avoid, how the market did, top gainers and losers, sector summaries and any listed company, in English or Roman Urdu. It answers from StockNova's own data.", link: ["/chat", "Open AI Chatbot"] },
     ],
@@ -49,9 +49,9 @@ const CATEGORIES: Category[] = [
   },
   {
     name: "Troubleshooting", sub: "Common issues and fixes", icon: Wrench, articles: [
-      { q: "A page says 'Is the API running?'", a: "Start the API in a terminal with psx-api (port 8010), then refresh the page." },
-      { q: "Prices or predictions look old", a: "Run psx-daily after the market closes to download the latest session and refresh predictions. Monthly and yearly forecasts need the longer-horizon models trained (psx-train)." },
-      { q: "News is empty", a: "News is fetched by psx-daily (or psx-update-news). It needs an internet connection to the Dawn and Business Recorder feeds." },
+      { q: "A page says it couldn't be loaded", a: "Press 'Try again' or refresh the page after a moment. If it keeps happening, please send us a note through Feedback below." },
+      { q: "Prices or predictions look old", a: "Prices update once a day, after PSX publishes the closing data, so during market hours you see the previous session. Every page shows the date of its data. Some monthly and yearly forecasts appear only once their models are ready." },
+      { q: "News is empty", a: "News updates once a day from Dawn and Business Recorder. If a category is empty, it has no recent articles; please check again later." },
     ],
   },
 ];
@@ -137,7 +137,7 @@ export function Help() {
         <h3 style={{ margin: 0 }}>Still Need Help?</h3>
         <div className="small muted" style={{ marginBottom: 14 }}>Ask the AI assistant or send us your feedback</div>
         <div className="grid support-grid">
-          <SupportCard icon={Bot} title="Live Chat" sub="Ask StockNova AI about stocks, sectors and the market." action={<Link className="btn-outline block" to="/chat">Start Chat</Link>} foot="Available 24/7 · answers from our data" />
+          <SupportCard icon={Bot} title="Live Chat" sub="Ask Nova about stocks, sectors and the market." action={<Link className="btn-outline block" to="/chat">Start Chat</Link>} foot="Available 24/7 · answers from our data" />
           <SupportCard icon={FileText} title="Documentation" sub="Every page and model is explained in the articles above." action={<button className="btn-outline block" onClick={() => setCategory("Getting Started")}>Browse Articles</button>} foot={`${all.length} articles`} />
           <Feedback />
         </div>

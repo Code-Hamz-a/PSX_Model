@@ -1,0 +1,200 @@
+# Fundamental features from archived PSX company pages (psx-build-fundamentals) and the
+# walk-forward comparison against the technical baseline (psx-fundamental-experiment).
+
+psx_pages:
+  # Used only for results that were already on the first archived copy of a company page and have
+  # no dated announcement. Measured on 18,504 announced results: 95% of annual results were out
+  # within 139 days of year-end and 95% of interim results within 64 days.
+  lag_days:
+    annual: 150
+    quarterly: 70
+  # PSX labels revenue differently by sector; the first item found is used.
+  revenue_items: ["Sales", "Total Income", "Net Sales", "Revenue", "Net Revenue", "Gross Premium", "Net Premium", "Mark-up Earned"]
+  profit_item: "Profit after Taxation"
+
+sbp:
+  # SBP company name -> PSX ticker. A close (not exact) name is kept only when SBP's year-end share
+  # price agrees (within 10%) with our close in at least min_price_agree of at least min_price_years
+  # years. An exact name is kept unless prices contradict it: agreement below exact_min_price_agree
+  # over min_price_years or more years, or no agreeing year at all. (SBP's price is sometimes from
+  # another date, e.g. PKGS 2019 uses the June close although the year ends in December.)
+  mapping:
+    name_cutoff: 0.85
+    min_price_years: 3
+    min_price_agree: 0.8
+    exact_min_price_agree: 0.5
+  # Test B2 (psx-build-sbp), declared before the test was run. SBP figures are consolidated for
+  # groups (PSX pages are not), so B2 uses SBP alone. Each value enters from the day after the
+  # company's annual result announcement, else fiscal year end + psx_pages.lag_days.annual. Years
+  # SBP repeated for non-responding companies (same assets, sales and profit as the year before)
+  # are dropped. A year stops being used max_age_days after its fiscal year end.
+  max_age_days: 550
+  # Every feature enters the model as its percentile rank among universe stocks that day.
+  features:
+    sbp_ey: "profit after tax / market cap"
+    sbp_bm: "equity / market cap"
+    sbp_roe: "profit after tax / equity (equity > 0)"
+    sbp_roa: "profit after tax / total assets"
+    sbp_gross_margin: "gross profit / sales"
+    sbp_cfo_assets: "operating cash flow / total assets"
+    sbp_liab_assets: "(non-current + current liabilities) / total assets"
+    sbp_current_ratio: "current assets / current liabilities"
+    sbp_interest_cover: "EBIT / financial expenses"
+    sbp_sales_growth: "sales vs the previous fiscal year"
+    sbp_profit_growth: "profit after tax vs the previous fiscal year, over |previous|"
+    sbp_margin_change: "gross margin minus the previous year's gross margin"
+
+phase3:
+  # Test B3, declared before the test was run: Test B2's SBP features with SBP's FY2024 and FY2025
+  # publications added (oldest publication kept per company-year), plus banks and an earnings
+  # surprise. Every feature enters as its percentile rank among universe stocks that have it.
+  banks:
+    # SBP "Financial Statements Analysis of Financial Sector", banks sheet (2020-2025).
+    # Bank names map to tickers by exact cleaned name, or a close name scoring >= min_score
+    # (listed in the build log for checking). Market cap uses PSX page share counts (as Test B).
+    min_score: 0.9
+    features:
+      bank_roe: "profit after tax / equity (equity > 0)"
+      bank_roa: "profit after tax / total assets"
+      bank_npl: "non-performing advances / gross advances"
+      bank_coverage: "provisions against advances / non-performing advances"
+      bank_adr: "gross advances / deposits"
+      bank_capital: "equity / total assets"
+      bank_nim: "net markup income / total assets"
+      bank_profit_growth: "profit after tax vs the previous year, over |previous|"
+      bank_ey: "profit after tax / market cap"
+      bank_bm: "equity / market cap"
+  surprise:
+    # From PSX page quarterly profit after tax (Test B's data, as first reported, with known dates):
+    # (this quarter - the same quarter a year earlier) / std of that change over the previous
+    # 8 quarters (at least 4). Used until the next quarter is known, at most max_age_days.
+    min_quarters: 4
+    window_quarters: 8
+    max_age_days: 200
+
+economy:
+  # Test E (psx-build-economy), declared before the test was run. SBP monetary policy statements
+  # give the decision date, policy rate and tone (dictionary score, psx_ai/fundamentals/economy.py).
+  # CPI is left out: the downloaded PBS series starts in July 2022. Known gaps: the January 2015
+  # cut appears only in a long report without the rate (level 1 point too high until 21 March
+  # 2015); in May 2015 SBP switched from the corridor ceiling to the target rate (level 0.5 point
+  # too high until September 2015).
+  rate_change_days: 180
+  reserves_lag_days: 7        # SBP publishes weekly reserves about a week after the week end
+  sens_events: 20             # stock rate sensitivity: last 20 decisions ...
+  sens_min_events: 6          # ... of which at least 6 changed the rate
+  impact_days: 60             # rate impact = sensitivity x last change while the decision is this recent
+  features:
+    econ_policy_rate: "policy rate after the latest decision"
+    econ_rate_chg_180: "policy rate change over 180 days"
+    econ_mps_tone: "tone of the latest statement (hawkish +1 ... dovish -1)"
+    econ_mps_tone_chg: "tone change from the previous statement"
+    econ_days_since_mps: "days since the latest statement"
+    econ_tbill_6m: "6-month T-bill cut-off yield at the latest auction"
+    econ_tbill_minus_policy: "6-month T-bill yield minus the policy rate (market expectation)"
+    econ_reserves_chg_13w: "SBP liquid FX reserves, change over 13 weeks"
+    econ_rate_sens: "stock's excess return per point of rate change on past decision days"
+    econ_rate_impact: "rate sensitivity x the latest change (within 60 days)"
+
+phase6:
+  # Market and sector models (psx-market-experiment), declared before the tests were run.
+  # Same walk-forward as the stock model: train on all years before the test year, gap = h + 1
+  # sessions, first test year 2018, entry one session after the signal.
+  #
+  # Test M (market timing): label = KSE-100 return over the next h sessions > 0.
+  #   M-A: KSE-100's own price features. M-B: M-A + world and economy state (Tests D and E state
+  #   columns, plus 20-session returns of oil, USD/PKR, gold, S&P 500, Sensex, EM stocks).
+  #   Backtest: every h sessions hold KSE-100 if prob > 0.5, else cash (no interest), 0.20% per switch.
+  # Test S (sector rotation): sectors = equal-weight universe stocks per PSX sector (>= 3 stocks);
+  #   label = sector return over h > the median sector that day.
+  #   S-A: sector price features. S-B: S-A + each sector's 250-session beta to the six world
+  #   factors and to rate changes, beta x factor move, and the same world and economy state.
+  #   Backtest: every h sessions hold the top 3 sectors equally, 0.20% per side.
+  market_horizons: [5, 20, 63]
+  sector_horizons: [20, 63]
+  min_sector_stocks: 3
+  top_sectors: 3
+  factors: {brent: "BZ=F", usdpkr: "PKR=X", gold: "GC=F", sp500: "^GSPC", sensex: "^BSESN", em: "EEM"}
+  # One observation per day (market) or per sector-day: small trees.
+  lightgbm:
+    objective: binary
+    n_estimators: 200
+    learning_rate: 0.03
+    num_leaves: 7
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.7
+    reg_lambda: 5.0
+    verbose: -1
+  # A market year has ~250 rows, so a yearly AUC moves a lot: the market gate asks for more.
+  gate_market: {min_auc_gain: 0.02, min_years_better: 6}
+  gate_sector: {min_auc_gain: 0.01, min_years_better: 6}
+
+international:
+  # Test D (psx-build-international), declared before the test was run. Labels compare a stock with
+  # the median stock that day, so a world move matters only through each stock's exposure to it:
+  # per factor, beta_250 (beta of the stock's daily return on the factor's return over the last
+  # 250 sessions, at least 120) and impact_20 (beta_250 x the factor's 20-session return).
+  # Daily world series use only values dated before the PSX session (US markets close after PSX).
+  factors:
+    brent: "BZ=F"
+    usdpkr: "PKR=X"
+    gold: "GC=F"
+    cotton: "CT=F"
+    sp500: "^GSPC"
+    sensex: "^BSESN"
+  beta_window: 250
+  beta_min_sessions: 120
+  impact_sessions: 20
+  # Market-wide state, the same for every stock on a date (used through interactions).
+  # Monthly indices enter only once published: month M from the first day of month M + lag.
+  monthly_lag_months:
+    gpr: 2        # Caldara-Iacoviello GPR is updated in the first days of the next month
+    epu_pakistan: 5  # Pakistan EPU was published up to July 2026 on 8 November 2026
+  gdelt_window_days: 30
+  gdelt_baseline_days: 365
+  state:
+    intl_vix: "VIX level"
+    intl_vix_chg_5: "VIX change over 5 sessions"
+    intl_gpr: "global geopolitical risk index (monthly)"
+    intl_gpr_india: "geopolitical risk index for India (monthly)"
+    intl_epu_pakistan: "economic policy uncertainty, Pakistan (monthly)"
+    intl_gdelt_security_tone: "mean tone of Pakistan security news, last 30 days"
+    intl_gdelt_india_tone: "mean tone of Pakistan-India news, last 30 days"
+    intl_gdelt_india_volume: "Pakistan-India article count, last 30 days vs the last 365 days"
+    intl_gdelt_economy_tone: "mean tone of Pakistan economy news, last 30 days"
+
+announcements:
+  # Test C features (psx-build-announcements), declared before the test was run. Counts are over
+  # calendar days ending on the signal date; event types come from the title rules in
+  # psx_ai/fundamentals/announcements.py.
+  counts:
+    ann_material_60: {types: [material_info], days: 60}
+    ann_insider_60: {types: [insider], days: 60}
+    ann_mgmt_change_90: {types: [mgmt_change], days: 90}
+    ann_unusual_60: {types: [unusual_movement], days: 60}
+    ann_bonus_right_90: {types: [bonus_right], days: 90}
+    ann_egm_90: {types: [egm], days: 90}
+    ann_meeting_changed_90: {types: [meeting_changed], days: 90}
+    ann_total_30: {types: all, days: 30}
+  # A results board meeting was announced within this many days and no result has come since.
+  results_due_days: 21
+
+experiment:
+  horizons: [5, 20, 63]
+  # Thresholds fixed before looking at results.
+  gate:
+    min_auc_gain: 0.005
+    min_years_better: 6
+  # Every comparison run against the gate, in order. A pass after many tries can be luck, so
+  # the count is printed in every report.
+  tries:
+    - {test: B, features: "10 fundamental rank features from PSX company pages", result: "not passed on all six horizons"}
+    - {test: C, features: "11 announcement features from PSX announcement titles", result: "not passed on all six horizons (closest: h63, AUC +0.0018, 7 of 9 years)"}
+    - {test: B2, features: "12 SBP fundamental rank features (balance sheet, profit, cash flow)", result: "not passed on all six horizons (AUC lower on five; worst h126 -0.0376)"}
+    - {test: D, features: "21 international features (12 stock exposures to world prices, 9 world risk and news states)", result: "not passed on all six horizons (closest: h63, AUC +0.0025, 5 of 9 years)"}
+    - {test: B3, features: "23 features: Test B2's 12 SBP ranks with FY2024-25 added, 10 bank ranks, 1 earnings surprise rank", result: "not passed on all six horizons (h1 +0.0010 with 6 of 9 years but backtest worse; long horizons lower)"}
+    - {test: E, features: "10 economy features (policy rate and statement tone, T-bill yield, reserves, stock rate sensitivity)", result: "not passed on all six horizons (AUC lower on all; h252 -0.0396)"}
+    - {test: M, features: "market timing: KSE-100 price features + world and economy state (phase6)", result: "not passed on 5, 20, 63 (h63 AUC +0.063 but 4 of 9 years, lower CAGR)"}
+    - {test: S, features: "sector rotation: sector price features + sector world/rate exposures and state (phase6)", result: "not passed on 20, 63 (B lower AUC on both)"}

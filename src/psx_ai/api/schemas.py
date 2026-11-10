@@ -395,6 +395,37 @@ class NewsList(BaseModel):
     sentiment_method: str
 
 
+class DividendSignal(BaseModel):
+    score: float
+    label: str
+
+
+class DividendRow(BaseModel):
+    symbol: str
+    company_name: str | None
+    sector: str
+    close: float
+    change_pct: float | None
+    ret_1y: float | None
+    traded_value_20: float
+    market_cap: float | None
+    dps_ttm: float
+    payments_ttm: int
+    yield_ttm: float
+    avg_yield_5y: float
+    years_paid_5y: int
+    last_ex_date: date
+    last_dps: float
+    # By horizon in sessions, e.g. {"5": {...}}; empty for stocks outside the 150 the AI rates.
+    signals: dict[str, DividendSignal]
+
+
+class Dividends(BaseModel):
+    as_of: date
+    horizons: list[int]
+    items: list[DividendRow]
+
+
 class Announcement(BaseModel):
     symbol: str
     company_name: str | None

@@ -190,10 +190,10 @@ class Assistant:
         hello = _t(urdu, "Hello! ", "Assalam o Alaikum! ") if greeting else ""
         reply = hello + _t(
             urdu,
-            f"I am StockNova AI. I answer from our own PSX data (latest session {as_of:%d %b %Y}) and the AI model. "
+            f"I am Nova, the StockNova AI assistant. I answer from our own PSX data (latest session {as_of:%d %b %Y}) and the AI model. "
             "You can ask me for the top stocks to buy or avoid (for a week, a month or longer), how the market did "
             "today, the top gainers and losers, how a sector is doing, or about any listed company (e.g. OGDC, LUCK).",
-            f"Main StockNova AI hoon. Main apne PSX data (aakhri session {as_of:%d %b %Y}) aur AI model se jawab deta hoon. "
+            f"Main Nova hoon, StockNova ka AI assistant. Main apne PSX data (aakhri session {as_of:%d %b %Y}) aur AI model se jawab deta hoon. "
             "Aap mujh se pooch sakte hain: kaun se shares lene chahiye ya kin se bachna chahiye (1 hafta, 1 mahina ya "
             "zyada), aaj market kaisi rahi, top gainers/losers, kisi sector ka haal, ya kisi bhi company ke bare mein "
             "(jaise OGDC, LUCK).",
@@ -203,8 +203,8 @@ class Assistant:
     def _picks(self, signal: str, horizon: int | None, sector: str | None, urdu: bool, as_of, n: int = 5) -> dict:
         available = self._horizons()
         if not available:
-            return self._reply(_t(urdu, "No AI predictions are available yet. Run psx-daily first.",
-                                  "Abhi AI predictions available nahi. Pehle psx-daily chalayein."), [], as_of, "help", [])
+            return self._reply(_t(urdu, "AI predictions aren't available right now. Please try again later.",
+                                  "AI predictions abhi available nahi. Baraye meherbani thori der baad try karein."), [], as_of, "help", [])
         note = ""
         h = horizon or 5
         if h not in available:
@@ -244,9 +244,9 @@ class Assistant:
         if signal == "BUY":
             reply = _t(
                 urdu,
-                f"Based on the AI ensemble (LightGBM + LSTM) for the {HORIZON_NAMES[h][0]}, these stocks rank highest "
+                f"Based on Nova, our AI model, for the {HORIZON_NAMES[h][0]}, these stocks rank highest "
                 f"among the 150 most liquid PSX stocks (data of {as_of:%d %b %Y}):",
-                f"AI ensemble (LightGBM + LSTM) ke mutabiq {HORIZON_NAMES[h][1]} ke liye ye shares 150 sab se liquid "
+                f"Nova, hamare AI model, ke mutabiq {HORIZON_NAMES[h][1]} ke liye ye shares 150 sab se liquid "
                 f"PSX stocks mein sab se upar hain (data {as_of:%d %b %Y}):",
             )
         else:

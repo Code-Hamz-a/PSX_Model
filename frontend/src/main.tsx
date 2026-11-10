@@ -8,6 +8,7 @@ import { Alerts } from "./pages/Alerts";
 import { BuySell } from "./pages/BuySell";
 import { Chat } from "./pages/Chat";
 import { Dashboard } from "./pages/Dashboard";
+import { Dividends } from "./pages/Dividends";
 import { FundamentalAnalysis } from "./pages/Fundamentals";
 import { HeatMap } from "./pages/HeatMap";
 import { MarketOverview } from "./pages/MarketOverview";
@@ -45,6 +46,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="alerts" element={<Alerts />} />
             <Route path="prediction" element={<AIPrediction />} />
             <Route path="news" element={<News />} />
+            <Route path="dividends" element={<Dividends />} />
             <Route path="settings" element={<Settings />} />
             <Route path="profile" element={<Profile />} />
             <Route path="help" element={<Help />} />

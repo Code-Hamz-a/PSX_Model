@@ -105,7 +105,7 @@ def test_predictions_filter(client):
 def test_model_performance(client):
     r = client.get("/api/model/performance").json()
     assert r[0]["horizon"] == 5 and r[0]["overall"]["auc"] == 0.55
-    assert r[0]["model"] == "lgbm" and r[0]["model_label"] == "LightGBM"
+    assert r[0]["model"] == "lgbm" and r[0]["model_label"] == "Nova Model A"
 
 
 def test_model_performance_lists_dl_runs_but_not_smoke(client):
@@ -226,3 +226,50 @@ def test_news_and_announcements_empty_without_data(client):
 
 def test_predictions_list_horizons(client):
     assert client.get("/api/predictions?horizon=5").json()["horizons"] == [5]
+
+
+def _dividend_inputs():
+    snapshot = pd.DataFrame({
+        "symbol": ["AAA", "BBB", "ETF", "PRF", "OLD"],
+        "company_name": ["AAA Ltd", "BBB Ltd", "Some ETF", "AAA Ltd (PR)", "Old Ltd"],
+        "sector": ["Cement", "Banks", "Exchange Traded Funds", "Cement", "Banks"],
+        "close": [100.0, 40.0, 10.0, 20.0, 50.0], "traded_value_20": [1e6] * 5,
+        "change_pct": [0.01] * 5, "ret_1y": [0.1] * 5,
+    })
+    as_of = pd.Timestamp("2026-10-01")
+
+    def action(symbol, day, prev, ldcp, dividend=True, bonus=False, right=False, event="marked"):
+        return {"symbol": symbol, "date": pd.Timestamp(day), "prev_close": prev, "ldcp": ldcp, "adj_ratio": ldcp / prev,
+                "adj_event": event, "ex_dividend": dividend, "ex_bonus": bonus, "ex_right": right}
+
+    actions = pd.DataFrame([
+        action("AAA", "2026-03-01", 105.0, 100.0),            # Rs 5
+        action("AAA", "2026-08-01", 104.0, 100.0),            # Rs 4
+        action("AAA", "2023-03-01", 100.0, 95.0),             # older year, only in the 5-year record
+        action("BBB", "2026-05-01", 410.0, 400.0),            # Rs 10 before a 10-for-1 split...
+        action("BBB", "2026-06-01", 400.0, 40.0, dividend=False, event="unmarked"),  # ...is Rs 1 today
+        action("ETF", "2026-05-01", 11.0, 10.0),              # not a company
+        action("PRF", "2026-05-01", 21.0, 20.0),              # preference share
+        action("OLD", "2024-05-01", 55.0, 50.0),              # nothing in the last 12 months
+    ])
+    predictions = pd.DataFrame({"symbol": ["AAA"], "score_5": [91.0], "label_5": ["Strong Buy"]})
+    return snapshot, actions, predictions, as_of
+
+
+def test_dividend_table():
+    from psx_ai.api.analytics import dividend_table
+    snapshot, actions, predictions, as_of = _dividend_inputs()
+    d = dividend_table(snapshot, actions, predictions, as_of, {"AAA": 1000}).set_index("symbol")
+    assert list(d.index) == ["AAA", "BBB"]  # top yield first; funds, preference shares, lapsed payers out
+    a, b = d.loc["AAA"], d.loc["BBB"]
+    assert a["dps_ttm"] == pytest.approx(9.0) and a["payments_ttm"] == 2
+    assert a["yield_ttm"] == pytest.approx(0.09) and a["years_paid_5y"] == 2
+    assert a["market_cap"] == 100_000 and a["last_dps"] == pytest.approx(4.0)
+    assert a["signals"] == {"5": {"score": 91.0, "label": "Strong Buy"}}
+    assert b["dps_ttm"] == pytest.approx(1.0) and b["yield_ttm"] == pytest.approx(0.025)  # restated for the split
+    assert b["signals"] == {} and pd.isna(b["market_cap"])
+
+
+def test_dividends_endpoint_empty_without_actions(client):
+    r = client.get("/api/dividends").json()
+    assert r["items"] == [] and r["horizons"] == [5]

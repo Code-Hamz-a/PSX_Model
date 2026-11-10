@@ -56,7 +56,7 @@ export function useNotifications() {
         out.push({
           id: `ai-${s}-${q.signal_5}-${asOf}`, kind: "ai", time: asOf, link: `/stocks/${s}`, tone: "ai",
           title: `AI Signal: ${s} ${q.signal_5}`,
-          body: `The AI ensemble rates ${s} ${q.signal_5} for the next 5 sessions (${((q.prob_5 ?? 0) * 100).toFixed(0)}% chance to beat the median stock).`,
+          body: `Nova AI rates ${s} ${q.signal_5} for the next 5 sessions (${((q.prob_5 ?? 0) * 100).toFixed(0)}% chance to beat the median stock).`,
         });
       }
     }

@@ -7,6 +7,7 @@ name = "psx-ai"
 version = "0.1.0"
 description = "PSX AI Trading Assistant - data pipeline, ML/DL/NLP models and API for Pakistan Stock Exchange"
 readme = "README.md"
+authors = [{ name = "Hamza Arif", email = "hamzaarif461@gmail.com" }]
 requires-python = ">=3.11"
 dependencies = [
     "requests>=2.31",
@@ -20,8 +21,12 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
 api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
 ml = ["lightgbm>=4", "scikit-learn>=1.4", "matplotlib>=3.8"]
+# Free external data (psx-download-external)
+external = ["yfinance>=0.2", "openpyxl>=3.1", "xlrd>=2", "pdfplumber>=0.11"]
 # Deep learning (install on the GPU desktop, see docs/setup_gpu_desktop.md)
 dl = ["torch"]
+# Headline sentiment with FinBERT (Phase 7; weights in models/finbert, non-commercial licence)
+nlp = ["torch", "transformers>=4.40"]
 
 [project.scripts]
 psx-download = "psx_ai.data.download:main"
@@ -38,6 +43,16 @@ psx-build-knowledge = "psx_ai.knowledge.build:main"
 psx-chat-benchmark = "psx_ai.chat.benchmark:main"
 psx-update-indices = "psx_ai.data.indices:main"
 psx-update-news = "psx_ai.news.feeds:main"
+psx-download-external = "psx_ai.data.external:main"
+psx-build-fundamentals = "psx_ai.fundamentals.features:main"
+psx-build-sbp = "psx_ai.fundamentals.sbp:main"
+psx-build-banks = "psx_ai.fundamentals.banks:main"
+psx-build-surprise = "psx_ai.fundamentals.surprise:main"
+psx-build-economy = "psx_ai.fundamentals.economy:main"
+psx-build-international = "psx_ai.fundamentals.international:main"
+psx-build-announcements = "psx_ai.fundamentals.announcements:main"
+psx-market-experiment = "psx_ai.fundamentals.market:main"
+psx-fundamental-experiment = "psx_ai.fundamentals.experiment:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

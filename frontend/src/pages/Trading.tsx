@@ -232,7 +232,7 @@ function SignalCards({ symbol }: { symbol: string }) {
             <ProbRing value={s.prob} size={78} />
             <div className="small">
               <div><b>Outperform probability</b></div>
-              <div className="muted">Next-session model (LightGBM), ranked against the 150 most liquid stocks.</div>
+              <div className="muted">Nova AI next-session model, ranked against the 150 most liquid stocks.</div>
               {t.expected_range && <div className="mt">Typical next-session range:<br /><b>{price(t.expected_range[0])} – {price(t.expected_range[1])}</b></div>}
             </div>
           </div>
@@ -258,7 +258,7 @@ export function IntradayTrading() {
       <SignalCards symbol={symbol} />
       <div className="note">
         "Intraday" here means the next whole session: buy at its open, sell at its close. The next-session model is
-        evaluated walk-forward on Model Performance (horizon 1). Not investment advice.
+        evaluated on historical data on Model Performance (horizon 1). Not investment advice.
       </div>
     </>
   );
@@ -413,7 +413,7 @@ function MonthlyTabs() {
           )}
         </Async>
       )}
-      <div className="note">Target = today's price × the average 1-month return that stocks with the same AI score earned out-of-sample (2018 onward). Confidence = ensemble outperform probability.</div>
+      <div className="note">Target = today's price × the average 1-month return that stocks with the same AI score earned out-of-sample (2018 onward). Confidence = Nova AI outperform probability.</div>
     </Card>
   );
 }

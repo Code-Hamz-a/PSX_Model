@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
+import { ApiError } from "../api/hooks";
 import type { Range, SignalLabel } from "../api/types";
 import { pct, trendClass } from "../lib/format";
 
@@ -30,24 +31,41 @@ export function Loading({ height = 80 }: { height?: number }) {
   return <div className="skeleton" style={{ height }} />;
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
-  const msg = error instanceof Error ? error.message : "Something went wrong";
+/** What to tell the user about a failed request; technical details only go to the console. */
+function friendlyError(error: unknown): { title: string; hint: string; canRetry: boolean } {
+  if (error instanceof ApiError && error.status === 404) {
+    const symbol = error.message.match(/^Unknown symbol (.+)$/)?.[1];
+    if (symbol) return { title: `We couldn't find the stock ${symbol}.`, hint: "Please check the symbol and try again.", canRetry: false };
+    if (error.message.startsWith("No model for horizon")) {
+      return { title: "This forecast isn't available yet.", hint: "Please choose another time period.", canRetry: false };
+    }
+    if (error.message.startsWith("Unknown index")) {
+      return { title: "This index isn't available.", hint: "Please choose another index.", canRetry: false };
+    }
+  }
+  return { title: "This section couldn't be loaded.", hint: "Please try again in a moment.", canRetry: true };
+}
+
+export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => unknown }) {
+  useEffect(() => console.error("StockNova request failed:", error), [error]);
+  const { title, hint, canRetry } = friendlyError(error);
   return (
     <div className="error-box">
-      {msg}
-      <div className="small muted">Is the API running? Start it with <code>psx-api</code>.</div>
+      {title}
+      <div className="small muted">{hint}</div>
+      {canRetry && onRetry && <button className="btn-outline small-btn" style={{ marginTop: 10 }} onClick={() => onRetry()}>Try again</button>}
     </div>
   );
 }
 
 /** Renders loading / error states, then children once data is ready. */
 export function Async<T>({ query, height, children }: {
-  query: { data?: T; isLoading: boolean; error: unknown };
+  query: { data?: T; isLoading: boolean; error: unknown; refetch?: () => unknown };
   height?: number;
   children: (data: T) => ReactNode;
 }) {
   if (query.isLoading) return <Loading height={height} />;
-  if (query.error) return <ErrorBox error={query.error} />;
+  if (query.error) return <ErrorBox error={query.error} onRetry={query.refetch} />;
   if (query.data === undefined) return null;
   return <>{children(query.data)}</>;
 }

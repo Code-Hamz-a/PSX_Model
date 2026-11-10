@@ -31,3 +31,140 @@ news:
       url: "https://www.dawn.com/feeds/business"
     - name: Business Recorder
       url: "https://www.brecorder.com/feeds/markets"
+  # Phase 7: headline sentiment with FinBERT (ProsusAI/finbert), run locally from model_dir; no
+  # external service. Licence CC BY-NC-SA 4.0: non-commercial use only (fine for this academic
+  # project; replace before any commercial launch). Decided before the evaluation: FinBERT
+  # replaces the word list on the news page only if its macro-F1 on the hand-labelled sample
+  # (data/processed/news_sentiment_labels.csv) is at least min_f1_gain higher.
+  sentiment:
+    model_dir: models/finbert
+    labels_file: news_sentiment_labels.csv
+    min_f1_gain: 0.05
+    batch_size: 32
+
+external:
+  # Free sources for fundamentals, economy, world markets, weather and news tone (psx-download-external).
+  user_agent: "StockNova research data download"
+  sbp:
+    delay_seconds: 1.0
+    pages:
+      - folder: economic_data   # policy rate, T-bills, reserves, remittances, GDP, BOP, FDI, debt, credit
+        url: "https://www.sbp.org.pk/ecodata/index2.asp"
+        extensions: [xls, xlsx, csv, zip]
+      - folder: publications    # includes the quarterly company analysis and BOP archive
+        url: "https://www.sbp.org.pk/our-operations/publications"
+        extensions: [xls, xlsx]
+      - folder: companies       # 2005-2023 non-financial listed companies
+        url: "https://www.sbp.org.pk/our-operations/publications/financial-statements-analysis-non-financial-companies-listed-on-pakistan-stock-exchange/428"
+        extensions: [xls, xlsx]
+      - folder: financial_sector   # banks and other financial companies
+        url: "https://www.sbp.org.pk/our-operations/publications/financial-statement-analysis-of-financial-sector/415"
+        extensions: [xls, xlsx, pdf]
+      - folder: monetary_policy    # statements and dates of every policy decision
+        url: "https://www.sbp.org.pk/our-operations/publications/monetary-policy-statements/501"
+        extensions: [pdf]
+        immutable: true
+    bulletin:
+      # Each issue's tables reach back over a year or more, so two issues a year cover the history.
+      url: "https://www.sbp.org.pk/our-operations/publications/statistical-bulletin/412"
+      months: [june, december]
+      start_year: 2013
+      chapters: [Prices, Manufacturing, Capital_Market, Money_And_Credit, National_Accounts, External_Sector]
+      delay_seconds: 1.0
+      archive:
+        url: "https://archive.sbp.org.pk/reports/stat_reviews/Bulletin/{year}/{month}/{chapter}.pdf"
+        start_year: 2012
+        end_year: 2019
+        months: [Jun, Dec]
+        chapters: [Prices, Manufacturing, CapitalMarket, NationalAccounts, ExternalSector]
+  files:
+    - name: pbs_cpi   # monthly CPI index by group, Jul 2022 onward (IMF SDMX format)
+      url: "https://www.pbs.gov.pk/cpi"
+      save_as: pbs_cpi.xml
+    - name: world_bank_pink_sheet   # monthly commodity prices
+      url: "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx"
+    - name: eia_brent_daily
+      url: "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls"
+    - name: geopolitical_risk
+      url: "https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls"
+    - name: economic_policy_uncertainty
+      url: "https://www.policyuncertainty.com/media/All_Country_Data.xlsx"
+  world_bank:
+    url: "https://api.worldbank.org/v2/country/PAK/indicator/{indicator}?format=json&per_page=100&date=2000:2030"
+    indicators:
+      FP.CPI.TOTL.ZG: CPI inflation (%)
+      NY.GDP.MKTP.KD.ZG: GDP growth (%)
+      NY.GDP.MKTP.CD: GDP (current USD)
+      NV.IND.TOTL.KD.ZG: Industry growth (%)
+      NV.AGR.TOTL.KD.ZG: Agriculture growth (%)
+      BX.TRF.PWKR.CD.DT: Remittances received (USD)
+      BN.CAB.XOKA.GD.ZS: Current account (% of GDP)
+      FI.RES.TOTL.CD: Total reserves (USD)
+      NE.EXP.GNFS.ZS: Exports (% of GDP)
+      NE.IMP.GNFS.ZS: Imports (% of GDP)
+      GC.DOD.TOTL.GD.ZS: Central government debt (% of GDP)
+      DT.DOD.DECT.CD: External debt (USD)
+      BX.KLT.DINV.CD.WD: Foreign direct investment (USD)
+      CM.MKT.LCAP.GD.ZS: Stock market cap (% of GDP)
+      FR.INR.LEND: Lending interest rate (%)
+      PA.NUS.FCRF: Official exchange rate (PKR per USD)
+      SL.UEM.TOTL.ZS: Unemployment (%)
+      EN.CLC.CDDY.XD: Cooling degree days
+  yahoo:
+    start: "2008-01-01"
+    delay_seconds: 1.0
+    series:
+      "BZ=F": Brent crude
+      "CL=F": WTI crude
+      "NG=F": Natural gas
+      "GC=F": Gold
+      "HG=F": Copper
+      "CT=F": Cotton
+      "ZW=F": Wheat
+      "ZC=F": Corn
+      "^GSPC": S&P 500
+      "^VIX": VIX
+      "EEM": Emerging markets ETF
+      "^TNX": US 10Y yield
+      "^IRX": US 3M yield
+      "DX-Y.NYB": Dollar index
+      "PKR=X": USD/PKR
+      "CNY=X": USD/CNY
+      "INR=X": USD/INR
+      "000001.SS": Shanghai Composite
+      "^BSESN": India Sensex
+      "^HSI": Hang Seng
+      "^N225": Nikkei 225
+      "^FTSE": FTSE 100
+  weather:
+    url: "https://archive-api.open-meteo.com/v1/archive"
+    start: "2014-01-01"
+    variables: [temperature_2m_max, temperature_2m_mean, precipitation_sum]
+    cities:
+      Karachi: [24.86, 67.00]
+      Lahore: [31.55, 74.34]
+      Islamabad: [33.69, 73.05]
+      Faisalabad: [31.42, 73.08]
+      Multan: [30.20, 71.47]
+      Sukkur: [27.70, 68.86]
+  gdelt:
+    url: "https://api.gdeltproject.org/api/v2/doc/doc"
+    start_year: 2017   # earlier years are not offered by this API
+    delay_seconds: 15.0  # GDELT asks for at most one request every 5 seconds; 7s still drew many 429s
+    modes:
+      timelinetone: tone
+      timelinevolraw: volume
+    topics:
+      economy: 'pakistan (economy OR inflation OR rupee OR "interest rate" OR budget)'
+      imf: 'pakistan IMF'
+      politics: 'pakistan (election OR government OR parliament OR "prime minister" OR protest)'
+      security: 'pakistan (attack OR militant OR terrorism OR conflict)'
+      india: 'pakistan india (tension OR border OR kashmir OR talks)'
+      energy: 'pakistan (energy OR electricity OR gas OR petrol OR "oil price")'
+      climate: 'pakistan (flood OR heatwave OR monsoon OR drought)'
+      stock_market: '("pakistan stock exchange" OR KSE100)'   # GDELT requires OR terms inside brackets
+  wayback:
+    cdx_url: "https://web.archive.org/cdx/search/cdx"
+    page: "dps.psx.com.pk/company/{symbol}"
+    snapshot: "https://web.archive.org/web/{timestamp}id_/https://{page}"
+    delay_seconds: 1.5

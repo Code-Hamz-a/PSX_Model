@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import type {
-  Announcement, BreadthPoint, Candle, ChatResponse, NewsItem, Fundamentals, IndexCard, IndexHistory, MarketSummary, ModelPerformance, Movers, Overview,
+  Announcement, BreadthPoint, Candle, ChatResponse, DividendRow, NewsItem, Fundamentals, IndexCard, IndexHistory, MarketSummary, ModelPerformance, Movers, Overview,
   PredictionList, Range, ScreenerRow, SectorRow, SeriesPoint, SignalLabel, StockProfile, TradeSetup,
   StockDetail, SymbolInfo,
 } from "./types";
@@ -171,5 +171,12 @@ export const useAnnouncements = (symbols?: string[], limit = 30) =>
     queryKey: ["announcements", symbols?.join(","), limit],
     queryFn: () => get<Announcement[]>(
       `/announcements?limit=${limit}${symbols?.length ? `&symbols=${symbols.join(",")}` : ""}`),
+    staleTime: STALE,
+  });
+
+export const useDividends = () =>
+  useQuery({
+    queryKey: ["dividends"],
+    queryFn: () => get<{ as_of: string; horizons: number[]; items: DividendRow[] }>("/dividends"),
     staleTime: STALE,
   });

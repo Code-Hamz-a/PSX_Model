@@ -52,7 +52,7 @@ export function ComingSoon() {
     <div className="empty" style={{ padding: 60 }}>
       <Construction size={36} />
       <h2 style={{ margin: "12px 0 6px" }}>{item?.label ?? "Page not found"}</h2>
-      {item?.phase ? <div>This page is planned for <b>{item.phase}</b> of the roadmap.</div> : <div>Nothing here.</div>}
+      {item?.phase ? <div>This page is coming soon.</div> : <div>Nothing here.</div>}
     </div>
   );
 }

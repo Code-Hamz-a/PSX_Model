@@ -132,6 +132,7 @@ change, so after the daily pipeline run just refresh the browser.
 | `GET /api/model/performance` | model performance |
 | `GET /api/screener` | stock screener, heat map, virtual portfolio prices |
 | `GET /api/sectors` | sectors performance (median stock return, market cap, 30-session trend per sector) |
+| `GET /api/dividends` | Top Dividends: 12-month yield, 5-year record and AI signals of dividend-paying companies |
 | `GET /api/news?category=PSX` | News & Research: RSS business news (Dawn, Business Recorder), tagged by category, ticker, sector and word-list sentiment |
 | `GET /api/announcements?symbols=OGDC,LUCK` | PSX company announcements / filings (PDF links) from the knowledge base |
 | `POST /api/chat` | AI chatbot: answers from our own data (picks, market, sectors, companies) in English or Roman Urdu; other questions go to the local LLM (Ollama) if running |

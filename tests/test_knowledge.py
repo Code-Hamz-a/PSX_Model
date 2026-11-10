@@ -75,7 +75,7 @@ def test_card_contents(ogdc):
     card = render_card("OGDC", date(2026, 10, 19), {**ogdc, "fetched_on": "2026-10-20"}, market, pred,
                        _actions([("2026-10-08", 315.91, 309.91, 0.981, "marked", True, False, False)]))
     for text in ["# OGDC: Oil & Gas Dev", "## Business", "P/E: 5.3", "Dividend yield", "cash dividend",
-                 "BUY - 57.9%", "LSTM 59.7%", "## Recent PSX announcements", "not investment advice"]:
+                 "BUY - 57.9%", "Model B 59.7%", "## Recent PSX announcements", "not investment advice"]:
         assert text in card, text
     # Announcements newest first across categories.
     ann = card.split("## Recent PSX announcements")[1]

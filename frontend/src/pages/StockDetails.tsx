@@ -72,7 +72,7 @@ function ModelBreakdown({ sig }: { sig: Signal }) {
   const agree = sig.prob_dl != null && Math.abs(sig.prob_lgbm - sig.prob_dl) < 0.05;
   return (
     <div className="small" style={{ marginTop: 4 }}>
-      LightGBM {p(sig.prob_lgbm)} · LSTM {sig.prob_dl == null ? "–" : p(sig.prob_dl)}
+      Model A {p(sig.prob_lgbm)} · Model B {sig.prob_dl == null ? "–" : p(sig.prob_dl)}
       {sig.prob_dl != null && <div className={agree ? "up" : "muted"}>{agree ? "Both models agree" : "Models differ: weaker signal"}</div>}
     </div>
   );
@@ -120,7 +120,7 @@ function AiCard({ s, p }: { s: StockDetail; p?: StockProfile }) {
               <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{p.reasoning.slice(0, 4).map((r) => <li key={r}>{r}</li>)}</ul>
             </div>
           )}
-          <div className="note">Next update: after today's close (daily pipeline).</div>
+          <div className="note">Next update: after today's close.</div>
         </>
       )}
     </Card>
@@ -309,8 +309,8 @@ function AiTab({ s, p }: { s: StockDetail; p?: StockProfile }) {
           ))}
         </div>
         <div className="note">
-          Probability that the stock beats the median of the 150 most liquid PSX stocks: the average of LightGBM
-          and an LSTM model (walk-forward AUC ≈ 0.56 for 5 sessions, 0.58 for 20). {s.signal_source}
+          Probability that the stock beats the median of the 150 most liquid PSX stocks: the average of the two
+          models inside Nova AI (historical AUC ≈ 0.56 for 5 sessions, 0.58 for 20).
         </div>
       </Card>
       <Card title="Why this signal">

@@ -1,9 +1,9 @@
 # Data Quality Report
 
-- Date range: **2014-01-01 to 2026-11-03**
-- Sessions: **3165**, rows: **1,167,934**
+- Date range: **2014-01-01 to 2026-11-10**
+- Sessions: **3169**, rows: **1,169,927**
 - Symbols: **1118** total, **510** active, **608** delisted/suspended
-- Rows with no trade (volume 0): **12,777**
+- Rows with no trade (volume 0): **12,778**
 - Bad price prints blanked: **5**
 - Rows without a usable daily return (`valid_return = False`): **5,943**
 
@@ -24,7 +24,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 |   2023 |        244 |       489 |  82029 |
 |   2024 |        246 |       521 | 100755 |
 |   2025 |        250 |       517 | 116439 |
-|   2026 |        208 |       537 | 101414 |
+|   2026 |        212 |       537 | 103407 |
 
 ## Corporate actions detected
 `marked` = XD/XB/XR on the ex-date, `unmarked` = LDCP gap without marker (splits etc.),
@@ -33,7 +33,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 
 | event         |   count |
 |:--------------|--------:|
-| marked        |    4713 |
+| marked        |    4730 |
 | unmarked      |     116 |
 | suspicious    |      18 |
 | consolidation |       6 |
@@ -43,7 +43,7 @@ The PSX file for the session before each of these dates does not exist.
 
 2015-05-20, 2015-05-27, 2015-06-12, 2015-12-22, 2016-01-05, 2016-01-11, 2016-02-29, 2016-04-14, 2016-08-26, 2016-08-31, 2016-09-19, 2016-09-26, 2018-07-20, 2021-02-10, 2023-05-19
 
-## Close outside the day's high-low range (18,706 traded rows, 1.6%)
+## Close outside the day's high-low range (18,751 traded rows, 1.6%)
 Probably how PSX computes the official closing price (not verified). Kept as-is.
 Candlestick features should not assume low <= close <= high.
 

@@ -39,7 +39,7 @@ export function Settings() {
             <div className="plan-box"><b>Research Edition</b><span className="status-chip on">Active</span></div>
             <ul className="check-list small">
               <li>End-of-day PSX market data (published after the close)</li>
-              <li>AI recommendations (LightGBM + LSTM ensemble)</li>
+              <li>AI recommendations from Nova, our AI model</li>
               <li>Watchlist, alerts and virtual portfolio</li>
               <li>News and PSX company filings</li>
             </ul>
@@ -219,7 +219,7 @@ function DataPrivacy() {
   return (
     <section className="card" id="set-privacy">
       <CardHead icon={Database} title="Data & Privacy" sub="Manage your data and privacy" />
-      <ListRow label="Data Usage" sub="Everything you save stays in this browser (localStorage)" disabled icon={CircleHelp} />
+      <ListRow label="Data Usage" sub="Everything you save stays in this browser" disabled icon={CircleHelp} />
       <ListRow label="Export My Data" sub="Download watchlist, alerts, portfolio and settings (JSON)" onClick={download} icon={Download} />
       <ListRow label="Delete My Data" sub="Remove everything StockNova saved in this browser" onClick={reset} danger icon={Trash2} />
     </section>

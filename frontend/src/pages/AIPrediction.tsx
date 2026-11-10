@@ -41,7 +41,7 @@ export function AIPrediction() {
         <div style={{ flex: 1, minWidth: 260 }}>
           <h1 className="page-title" style={{ margin: 0 }}>AI Predictions</h1>
           <div className="muted">
-            LightGBM and LSTM models rank the 150 most liquid PSX stocks by their chance of beating the
+            Nova, our AI model, ranks the 150 most liquid PSX stocks by their chance of beating the
             median stock, using price, volume and technical patterns since 2014.
           </div>
         </div>
@@ -52,7 +52,7 @@ export function AIPrediction() {
             <div className="small">
               <div className="muted">Top-ranked stocks beat the median</div>
               <b className="up">{hit != null ? `${(hit * 100).toFixed(0)}% of the time` : "–"}</b>
-              <div className="muted">1-month horizon, walk-forward tests 2018 onward</div>
+              <div className="muted">1-month horizon, historical tests 2018 onward</div>
             </div>
           </div>
         </div>

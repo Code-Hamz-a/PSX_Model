@@ -15,7 +15,9 @@ from typing import Any, Callable
 import numpy as np
 import pandas as pd
 
-from psx_ai.api.analytics import breadth_history, build_snapshot, sector_performance, sector_trends
+from psx_ai.api.analytics import (
+    breadth_history, build_snapshot, dividend_table, sector_performance, sector_trends,
+)
 from psx_ai.config import PROJECT_ROOT, data_path
 
 EOD_COLUMNS = [
@@ -78,6 +80,7 @@ class DataStore:
         self._indices_history = _Cached(processed / "indices_history.parquet", pd.read_parquet)
         self._companies = _Cached(processed / "knowledge" / "index.json", _load_companies)
         self._news = _Cached(processed / "news.parquet", pd.read_parquet)
+        self._actions = _Cached(processed / "corporate_actions.parquet", pd.read_parquet)
         self._json: dict[Path, _Cached] = {}
         self._derived_cache: dict[str, tuple[tuple, Any]] = {}
 
@@ -152,6 +155,24 @@ class DataStore:
             return out
 
         return self._derived("sectors", (snap, companies, eod), build)
+
+    @property
+    def actions(self) -> pd.DataFrame:
+        """Detected corporate actions (empty until psx-build-dataset has run)."""
+        try:
+            return self._actions.get()
+        except FileNotFoundError:
+            return pd.DataFrame()
+
+    @property
+    def dividends(self) -> pd.DataFrame:
+        snap, actions, preds, companies = self.snapshot, self.actions, self.predictions, self.companies
+
+        def build():
+            shares = {s: c.get("equity", {}).get("shares") for s, c in companies.items()}
+            return dividend_table(snap, actions, preds, self.eod["date"].max(), shares)
+
+        return self._derived("dividends", (snap, actions, preds, companies), build)
 
     @property
     def breadth(self) -> pd.DataFrame:

@@ -71,8 +71,7 @@ export function Recommendations() {
         <div>
           <h1 className="page-title" style={{ display: "flex", alignItems: "center", gap: 8 }}><Sparkles size={22} /> AI Recommendation</h1>
           <div className="page-sub" style={{ marginBottom: 0 }}>
-            AI-powered stock recommendations from machine learning (LightGBM) and deep learning (LSTM) models
-            on technical and market data.
+            AI-powered stock recommendations from Nova, our AI model, based on technical and market data.
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -164,10 +163,10 @@ export function Recommendations() {
         </Async>
       </Card>
       <div className="note">
-        <b>AI Score</b>: percentile of the ensemble's outperformance probability among today's 150 most liquid stocks
+        <b>AI Score</b>: percentile of Nova AI's outperformance probability among today's 150 most liquid stocks
         (top 20% = Buy, top 10% = Strong Buy; bottom 20% = Sell). <b>Targets</b> are not price forecasts: they apply the
         average return that stocks in the same score band actually earned out-of-sample (2018 onward) to today's price.
-        <b> Hit rate</b> is how often those stocks rose over the period. {preds.data?.source}
+        <b> Hit rate</b> is how often those stocks rose over the period.
       </div>
     </>
   );

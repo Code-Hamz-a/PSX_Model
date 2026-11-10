@@ -150,20 +150,20 @@ def render_card(symbol: str, as_of: date, company: dict | None, market: pd.Serie
         lines += [f"- {r['date']:%Y-%m-%d}: {describe_action(r)}" for _, r in recent.iterrows()]
         lines.append("")
 
-    lines.append("## PSX AI signal")
+    lines.append("## Nova AI signal")
     if prediction is not None:
         for h, label in ((5, "next 5 sessions (~1 week)"), (20, "next 20 sessions (~1 month)")):
             if f"prob_{h}" not in prediction:
                 continue
-            parts = [f"LightGBM {_pct(prediction.get(f'prob_lgbm_{h}'), 1, False)}"]
+            parts = [f"Model A {_pct(prediction.get(f'prob_lgbm_{h}'), 1, False)}"]
             if _ok(prediction.get(f"prob_dl_{h}")):
-                parts.append(f"LSTM {_pct(prediction[f'prob_dl_{h}'], 1, False)}")
+                parts.append(f"Model B {_pct(prediction[f'prob_dl_{h}'], 1, False)}")
             lines.append(
                 f"- {label}: {prediction[f'signal_{h}']} - {_pct(prediction[f'prob_{h}'], 1, False)} probability of "
                 f"beating the median of the 150 most liquid stocks ({', '.join(parts)}); "
                 f"top {max(1, round((1 - prediction[f'rank_{h}']) * 100))}% of the liquid universe"
             )
-        lines.append(f"- Source: {prediction.get('source', 'LightGBM')}. Walk-forward AUC about 0.56-0.58: "
+        lines.append("- Source: Nova AI. Historical AUC about 0.56-0.58: "
                      "a modest statistical edge, not a guarantee.")
     else:
         lines.append("- No AI signal: the stock is not among the 150 most liquid PSX stocks today.")

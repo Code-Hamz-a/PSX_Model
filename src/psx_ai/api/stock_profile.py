@@ -90,9 +90,9 @@ def reasoning(market: pd.Series | None, pred: pd.Series | None, pe: float | None
         lg, dl = _f(pred.get("prob_lgbm_5")), _f(pred.get("prob_dl_5"))
         agree = lg is not None and dl is not None and abs(lg - dl) < 0.05
         notes.append(
-            f"AI ensemble rates it {pred['signal_5']} for the next 5 sessions: top {top}% of the 150 most "
+            f"Nova AI rates it {pred['signal_5']} for the next 5 sessions: top {top}% of the 150 most "
             f"liquid stocks ({pred['prob_5'] * 100:.1f}% chance of beating the median)"
-            + ("; LightGBM and LSTM agree." if agree else "; the two models differ, so the signal is weaker.")
+            + ("; both of its models agree." if agree else "; the two models differ, so the signal is weaker.")
         )
     if market is not None:
         d50, d200 = _f(market.get("dist_sma_50")), _f(market.get("dist_sma_200"))

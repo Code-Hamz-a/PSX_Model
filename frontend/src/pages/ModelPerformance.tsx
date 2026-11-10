@@ -43,8 +43,8 @@ function HorizonView({ m }: { m: Perf }) {
           ) : (
             <div className="empty">
               {m.model === "ensemble"
-                ? "The ensemble averages LightGBM and LSTM. See the LightGBM tab for which features matter most."
-                : "Deep learning models learn from 60-session sequences of all features together, so there is no simple per-feature importance like LightGBM's."}
+                ? "Nova AI averages Model A and Model B. See the Model A tab for which features matter most."
+                : "This model learns from 60-session sequences of all features together, so there is no simple per-feature importance like Model A's."}
             </div>
           )}
         </Card>
@@ -91,7 +91,7 @@ export function ModelPerformance() {
       <h1 className="page-title">Model Performance</h1>
       <div className="page-sub">
         Every number below is out-of-sample: each year is predicted by a model trained only on
-        earlier years. Live signals come from the ensemble (50/50 LightGBM + LSTM); the other
+        earlier years. Live signals come from Nova AI (50/50 Model A + Model B); the other
         models are shown for comparison.
       </div>
       <Async query={perf} height={400}>
@@ -112,7 +112,7 @@ export function ModelPerformance() {
                   format={(v) => `${v}-session horizon`} />
               </div>
               {models.length > 1 && <div style={{ marginBottom: 16 }}><ComparisonTable list={list} horizon={h} /></div>}
-              {m ? <HorizonView m={m} /> : <div className="empty">No trained model found. Run psx-train.</div>}
+              {m ? <HorizonView m={m} /> : <div className="empty">Results for this model aren't available yet.</div>}
             </>
           );
         }}

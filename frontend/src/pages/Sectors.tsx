@@ -125,7 +125,7 @@ function SectorsView({ items, asOf, period }: { items: SectorRow[]; asOf: string
   );
 }
 
-function SummaryCard({ icon: Icon, tone, label, value, sub }: {
+export function SummaryCard({ icon: Icon, tone, label, value, sub }: {
   icon: LucideIcon; tone: "up" | "down" | "accent"; label: string; value: string; sub?: ReactNode;
 }) {
   return (

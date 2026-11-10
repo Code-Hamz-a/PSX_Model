@@ -388,3 +388,24 @@ export interface Announcement {
   title: string;
   pdf_url: string | null;
 }
+
+export interface DividendRow {
+  symbol: string;
+  company_name: string | null;
+  sector: string;
+  close: number;
+  change_pct: number | null;
+  ret_1y: number | null;
+  traded_value_20: number;
+  market_cap: number | null;
+  /** Estimated cash dividends of the last 12 months, on today's share basis. */
+  dps_ttm: number;
+  payments_ttm: number;
+  yield_ttm: number;
+  avg_yield_5y: number;
+  years_paid_5y: number;
+  last_ex_date: string;
+  last_dps: number;
+  /** By horizon in sessions; empty for stocks outside the 150 the AI rates. */
+  signals: Record<string, { score: number; label: string }>;
+}

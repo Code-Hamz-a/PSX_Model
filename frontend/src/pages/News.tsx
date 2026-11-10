@@ -67,7 +67,7 @@ function NewsList({ category }: { category?: string }) {
   return (
     <Async query={news} height={500}>
       {({ items, sentiment_method }) => items.length === 0 ? (
-        <div className="card empty">No articles in this category yet. News is fetched daily by <code>psx-daily</code> (or <code>psx-update-news</code>).</div>
+        <div className="card empty">No articles in this category yet. News updates once a day, so please check again later.</div>
       ) : (
         <>
           <div className="news-list">{items.map((n) => <NewsCard key={n.id} n={n} />)}</div>
@@ -116,7 +116,7 @@ function CompanyNews() {
               ))}
             </tbody>
           </table>
-          <div className="note">From PSX company pages (refreshed weekly by <code>psx-daily --retrain</code>).</div>
+          <div className="note">From PSX company pages, refreshed periodically.</div>
         </section>
       )}
     </Async>

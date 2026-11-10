@@ -53,10 +53,13 @@ export function Chat() {
     add({ id: newId(), role: "user", text: message, at: new Date().toISOString() });
     chat.mutate(message, {
       onSuccess: (data) => add({ id: newId(), role: "bot", text: data.reply, at: new Date().toISOString(), data }),
-      onError: (e) => add({
-        id: newId(), role: "bot", at: new Date().toISOString(), error: true,
-        text: `Sorry, I could not reach the StockNova API (${e instanceof Error ? e.message : "error"}). Is psx-api running?`,
-      }),
+      onError: (e) => {
+        console.error("StockNova chat request failed:", e);
+        add({
+          id: newId(), role: "bot", at: new Date().toISOString(), error: true,
+          text: "Sorry, I couldn't get an answer right now. Please try again in a moment.",
+        });
+      },
     });
   };
 
@@ -133,7 +136,7 @@ function Welcome({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="chat-welcome">
       <img src={icon} alt="" width={56} height={56} />
-      <h3>Assalam o Alaikum! I am StockNova AI.</h3>
+      <h3>Assalam o Alaikum! I am Nova, your AI assistant.</h3>
       <p className="muted">
         Ask me about PSX stocks, sectors and the market. I answer from our own data and AI model, in English or Roman Urdu.
       </p>
@@ -162,7 +165,7 @@ function BotMessage({ m, onRate, followups, onPick }: {
         </div>
         <div className="msg-meta">
           <span>{clock(m.at)}</span>
-          {m.data && <span>· data {date(m.data.as_of)}{m.data.source.startsWith("llm:") && ` · ${m.data.source.slice(4)}`}</span>}
+          {m.data && <span>· data {date(m.data.as_of)}{m.data.source.startsWith("llm:") && " · AI-generated"}</span>}
           <button onClick={copy} title="Copy">{copied ? <Check size={14} /> : <Copy size={14} />}</button>
           <button className={m.feedback === "up" ? "on" : ""} onClick={() => onRate(m.id, "up")} title="Helpful"><ThumbsUp size={14} /></button>
           <button className={m.feedback === "down" ? "on" : ""} onClick={() => onRate(m.id, "down")} title="Not helpful"><ThumbsDown size={14} /></button>

@@ -520,11 +520,22 @@ def market_breadth(range: Range = "6M", store: DataStore = Depends(get_store)):
 
 
 MODEL_LABELS = {
-    "ensemble": "Ensemble: LightGBM + LSTM (live)",
-    "lgbm": "LightGBM",
-    "dl_lstm": "LSTM (deep learning)",
-    "dl_transformer": "Transformer (deep learning)",
+    "ensemble": "Nova AI (live)",  # average of Model A and Model B
+    "lgbm": "Nova Model A",
+    "dl_lstm": "Nova Model B",
+    "dl_transformer": "Nova Model C",
 }
+
+
+@app.get("/api/dividends", response_model=schemas.Dividends)
+def dividends(store: DataStore = Depends(get_store)):
+    """Companies that paid cash dividends in the last 12 months, with their AI signals."""
+    cols = store.predictions.columns
+    return schemas.Dividends(
+        as_of=store.eod["date"].max().date(),
+        horizons=sorted(int(c[6:]) for c in cols if c.startswith("score_") and c[6:].isdigit()),
+        items=_records(store.dividends),
+    )
 
 
 @app.get("/api/news", response_model=schemas.NewsList)
