@@ -19,6 +19,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from psx_ai import __version__
+from psx_ai.api import health as company_health_lib
 from psx_ai.api import schemas
 from psx_ai.api import stock_profile as sp
 from psx_ai.api import trading
@@ -527,6 +528,27 @@ MODEL_LABELS = {
 }
 
 
+HEALTH_SOURCES = {
+    "company": "State Bank of Pakistan, Financial Statements Analysis of Companies (Non-Financial) Listed at PSX",
+    "bank": "State Bank of Pakistan, Financial Statements Analysis of Financial Sector (banks)",
+}
+
+
+@app.get("/api/stocks/{symbol}/health", response_model=schemas.CompanyHealth)
+def stock_health(symbol: str, store: DataStore = Depends(get_store)):
+    """Profitability, debt, liquidity, cash flow, growth and dividends vs sector peers (SBP data)."""
+    sym = symbol.upper()
+    for kind in ("bank", "company"):
+        table = store.health_table(kind)
+        if table is None:
+            continue
+        ranked, specs, cfg = table
+        result = company_health_lib.company_health(sym, ranked, specs, cfg, kind)
+        if result:
+            return schemas.CompanyHealth(**result, source=HEALTH_SOURCES[kind])
+    raise HTTPException(404, f"No State Bank financial data for {sym}")
+
+
 @app.get("/api/dividends", response_model=schemas.Dividends)
 def dividends(store: DataStore = Depends(get_store)):
     """Companies that paid cash dividends in the last 12 months, with their AI signals."""
@@ -611,6 +633,15 @@ def model_performance(store: DataStore = Depends(get_store)):
             equity_curve=ev["equity_curve"], feature_importance=ev["feature_importance"],
         ))
     return out
+
+
+@app.get("/api/model/live", response_model=schemas.LiveTrackRecord)
+def model_live(store: DataStore = Depends(get_store)):
+    """Live track record: predictions saved on the day vs what happened, plus data freshness."""
+    record = store.live_track_record
+    if record is None:
+        raise HTTPException(status_code=404, detail="Live track record not built yet")
+    return record
 
 
 HOST = "127.0.0.1"

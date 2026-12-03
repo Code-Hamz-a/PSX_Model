@@ -49,6 +49,16 @@ def _update_news() -> None:
         log.warning("News update failed: %s", exc)
 
 
+def _live_check() -> None:
+    """Live track record and data freshness warnings (Phase 8). Must not fail the daily run."""
+    from psx_ai.evaluation.live import run
+
+    try:
+        run()
+    except Exception as exc:
+        log.warning("Live check failed: %s", exc)
+
+
 def run_daily(retrain: bool = False) -> None:
     steps = [
         ("download", lambda: download_market_summaries(date.today() - timedelta(days=LOOKBACK_DAYS), date.today())),
@@ -75,6 +85,7 @@ def run_daily(retrain: bool = False) -> None:
         )))
     steps.append(("knowledge cards", lambda: knowledge.write_cards(symbols())))
     steps.append(("news", _update_news))
+    steps.append(("live check", _live_check))
 
     for name, step in steps:
         t0 = time.perf_counter()

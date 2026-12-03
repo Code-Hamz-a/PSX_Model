@@ -273,3 +273,38 @@ def test_dividend_table():
 def test_dividends_endpoint_empty_without_actions(client):
     r = client.get("/api/dividends").json()
     assert r["items"] == [] and r["horizons"] == [5]
+
+
+def test_model_live_404_until_built_then_served(client):
+    assert client.get("/api/model/live").status_code == 404
+    store = app.dependency_overrides[get_store]()
+    (store._live.path).write_text(json.dumps({
+        "generated": "2026-11-11T07:00:00", "rules": {"late_days": 3, "min_sessions": 60},
+        "horizons": [{"horizon": 5, "saved_sessions": 11, "matured_sessions": 6, "min_sessions": 60,
+                      "status": "too_early", "backtest_auc": 0.56, "auc": 0.57}],
+        "daily": {"5": []}, "missing_sessions": ["2026-10-21"], "late_sessions": [],
+        "freshness": [{"source": "news", "label": "Business news", "latest": "2026-11-10", "age_days": 1,
+                       "limit_days": 3, "ok": True}],
+    }))
+    r = client.get("/api/model/live").json()
+    assert r["horizons"][0]["status"] == "too_early" and r["missing_sessions"] == ["2026-10-21"]
+
+
+def test_stock_health_404_without_sbp_data(client):
+    assert client.get("/api/stocks/AAA/health").status_code == 404
+
+
+def test_stock_health_from_sbp_items(client):
+    store = app.dependency_overrides[get_store]()
+    rows = []
+    for sym, pat in [("AAA", 30.0), ("BBB", -5.0), ("CCC", 10.0)]:
+        for y in (2024, 2025):
+            rows.append({"symbol": sym, "year": y, "period_end": pd.Timestamp(f"{y}-06-30"), "sales": 100.0, "pat": pat,
+                         "equity": 200.0, "gross_profit": 40.0, "current_liab": 100.0, "noncurrent_liab": 50.0,
+                         "total_assets": 400.0, "ebit": 30.0, "fin_expense": 10.0, "current_assets": 120.0,
+                         "cfo": 10.0, "cash_dividends": 0.0})
+    pd.DataFrame(rows).to_parquet(store._sbp.path)
+    r = client.get("/api/stocks/bbb/health").json()
+    assert r["kind"] == "company" and r["fiscal_year"] == 2025 and r["source"].startswith("State Bank")
+    roe = next(m for m in r["measures"] if m["key"] == "roe")
+    assert roe["status"] == "Weak" and roe["peers"] == "all"  # loss-making; sector too small

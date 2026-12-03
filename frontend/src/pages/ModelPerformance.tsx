@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useModelPerformance } from "../api/hooks";
-import type { ModelPerformance as Perf } from "../api/types";
+import { useLiveTrackRecord, useModelPerformance } from "../api/hooks";
+import type { LiveTrackRecord, ModelPerformance as Perf } from "../api/types";
 import { EquityChart, ImportanceChart } from "../components/charts";
 import { Async, Card, Segmented } from "../components/ui";
 import { pct } from "../lib/format";
@@ -94,6 +94,7 @@ export function ModelPerformance() {
         earlier years. Live signals come from Nova AI (50/50 Model A + Model B); the other
         models are shown for comparison.
       </div>
+      <LiveSection />
       <Async query={perf} height={400}>
         {(list) => {
           const models = [...new Map(list.map((x) => [x.model, x.model_label])).entries()];
@@ -152,6 +153,84 @@ function ComparisonTable({ list, horizon }: { list: Perf[]; horizon: number }) {
         </tbody>
       </table>
       <div className="note">Compare only models tested on the same years. Small AUC differences (under ~0.005) are within noise.</div>
+    </Card>
+  );
+}
+
+const share = (v: number | undefined) => (v == null ? "–" : pct(v, 1, false));
+
+function LiveSection() {
+  const live = useLiveTrackRecord();
+  if (!live.data) return null; // not built yet: the rest of the page still works
+  return (
+    <div className="grid row-2" style={{ marginBottom: 16 }}>
+      <LiveTable r={live.data} />
+      <DataStatus r={live.data} />
+    </div>
+  );
+}
+
+function LiveTable({ r }: { r: LiveTrackRecord }) {
+  const min = r.rules.min_sessions;
+  return (
+    <Card title="Live track record" right={<span className="small muted">since {r.horizons[0]?.first_session ?? "–"}</span>}>
+      <table>
+        <thead>
+          <tr>
+            <th>Horizon</th><th className="num">Days with result</th><th className="num">Live AUC</th>
+            <th className="num">Past years AUC</th><th className="num">BUY beat median</th>
+            <th className="num">SELL beat median</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.horizons.map((h) => (
+            <tr key={h.horizon}>
+              <td>{h.horizon}-session</td>
+              <td className="num">{h.matured_sessions} of {h.saved_sessions}</td>
+              <td className="num">{h.auc == null ? "–" : h.auc.toFixed(3)}</td>
+              <td className="num">{h.backtest_auc == null ? "–" : h.backtest_auc.toFixed(3)}</td>
+              <td className="num">{share(h.buy_hit)}</td>
+              <td className="num">{share(h.sell_hit)}</td>
+              <td>
+                {h.status === "ok"
+                  ? <span className="tone-badge info">Enough days</span>
+                  : <span className="tone-badge warn">Too early ({h.matured_sessions} of {min} days)</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="note">
+        Each day's predictions are saved before the outcome is known, then checked against what
+        actually happened. This is the one test the AI model cannot have seen during training.
+        BUY picks should beat the median more than 50% of the time and SELL picks less. Until a
+        horizon has {min} days with a result, a few good or bad days can move these numbers a lot.
+        {r.missing_sessions.length > 0 && (
+          <> No prediction was saved on {r.missing_sessions.length} trading day{r.missing_sessions.length > 1 ? "s" : ""} ({r.missing_sessions.join(", ")}); those days stay empty and are never filled in afterwards.</>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function DataStatus({ r }: { r: LiveTrackRecord }) {
+  return (
+    <Card title="Data status">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Latest</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {r.freshness.map((f) => (
+            <tr key={f.source}>
+              <td>{f.label}</td>
+              <td className="muted">{f.latest ?? "–"}</td>
+              <td>{f.ok ? <span className="tone-badge up">Up to date</span> : <span className="tone-badge warn">Update needed</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="note">Checked after every daily update, {r.generated.replace("T", " ").slice(0, 16)}.</div>
     </Card>
   );
 }

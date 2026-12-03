@@ -198,3 +198,45 @@ experiment:
     - {test: E, features: "10 economy features (policy rate and statement tone, T-bill yield, reserves, stock rate sensitivity)", result: "not passed on all six horizons (AUC lower on all; h252 -0.0396)"}
     - {test: M, features: "market timing: KSE-100 price features + world and economy state (phase6)", result: "not passed on 5, 20, 63 (h63 AUC +0.063 but 4 of 9 years, lower CAGR)"}
     - {test: S, features: "sector rotation: sector price features + sector world/rate exposures and state (phase6)", result: "not passed on 20, 63 (B lower AUC on both)"}
+
+# Phase 8 (live), decided 2026-11-11: no feature group passed the gate (tries above), so the
+# live model is unchanged (LightGBM + dl_lstm on price, volume and market features). None of
+# the fundamental, announcement, international or economy features feed the live signals.
+# The feature builders stay for research and the dashboard. Phase 8 adds the live track record
+# and data freshness checks instead (configs/model.yaml live_check).
+live:
+  added_groups: []
+
+# Company health section (Fundamental Analysis > Company Health, psx_ai/api/health.py). Shown to
+# help people understand a company; it is not a prediction (the tests above found these figures
+# do not improve short-term predictions). Each measure is ranked against the same sector in the
+# same fiscal year (all companies when the sector has fewer than min_peers that year): top third
+# = Strong, bottom third = Weak, else Average. A guard rule marks a value Weak regardless of rank.
+health:
+  min_peers: 5
+  strong_rank: 0.667
+  weak_rank: 0.333
+  # Sales and assets both changing by more than this (up or down) in one year is flagged: it may be
+  # real growth or a change in what SBP reports (e.g. group vs company-only figures).
+  basis_change: 0.4
+  history_years: 8
+  companies:   # SBP non-financial companies; direction: higher or lower is better
+    roe:            {label: "Return on equity", group: Profitability, better: higher, guard_below: 0}
+    net_margin:     {label: "Net profit margin", group: Profitability, better: higher, guard_below: 0}
+    gross_margin:   {label: "Gross margin", group: Profitability, better: higher}
+    debt_ratio:     {label: "Liabilities / assets", group: Debt, better: lower, guard_above: 1.0}
+    interest_cover: {label: "Interest cover (EBIT / finance cost)", group: Debt, better: higher, guard_below: 1.5}
+    current_ratio:  {label: "Current ratio", group: Liquidity, better: higher, guard_below: 0.8}
+    cfo_assets:     {label: "Operating cash flow / assets", group: Cash flow, better: higher, guard_below: 0}
+    sales_growth:   {label: "Sales growth", group: Growth, better: higher}
+    profit_growth:  {label: "Profit growth", group: Growth, better: higher}
+    payout:         {label: "Dividend payout (cash dividends / profit)", group: Dividends, better: higher}
+  banks:       # SBP financial-sector data for banks
+    roe:            {label: "Return on equity", group: Profitability, better: higher, guard_below: 0}
+    roa:            {label: "Return on assets", group: Profitability, better: higher, guard_below: 0}
+    nim:            {label: "Net interest margin (net mark-up / assets)", group: Profitability, better: higher}
+    npl:            {label: "Bad loans (NPL / gross advances)", group: Asset quality, better: lower}
+    coverage:       {label: "Provision coverage (provisions / NPL)", group: Asset quality, better: higher}
+    capital:        {label: "Equity / assets", group: Capital, better: higher}
+    adr:            {label: "Advances / deposits", group: Lending, better: none}
+    profit_growth:  {label: "Profit growth", group: Growth, better: higher}

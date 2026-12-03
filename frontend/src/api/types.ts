@@ -136,6 +136,61 @@ export interface ModelPerformance {
   feature_importance: Array<{ feature: string; gain: number }>;
 }
 
+export type HealthStatus = "Strong" | "Average" | "Weak" | null;
+
+export interface HealthMeasure {
+  key: string;
+  label: string;
+  group: string;
+  better: "higher" | "lower" | "none";
+  value: number | null;
+  peer_median: number | null;
+  peers: "sector" | "all";
+  status: HealthStatus;
+  flag: string | null;
+  note: string | null;
+}
+
+export interface CompanyHealth {
+  symbol: string;
+  kind: "company" | "bank";
+  sector: string;
+  fiscal_year: number;
+  period_end: string;
+  groups: Array<{ group: string; status: HealthStatus }>;
+  measures: HealthMeasure[];
+  history: Array<Record<string, number | boolean | null>>;
+  years_available: number[];
+  source: string;
+}
+
+export interface LiveHorizon {
+  horizon: number;
+  saved_sessions: number;
+  matured_sessions: number;
+  min_sessions: number;
+  status: "ok" | "too_early";
+  backtest_auc: number | null;
+  auc?: number;
+  sessions_auc_above_half?: number;
+  buy_hit?: number;
+  sell_hit?: number;
+  buy_return?: number;
+  sell_return?: number;
+  first_session?: string;
+  last_session?: string;
+}
+
+export interface LiveTrackRecord {
+  generated: string;
+  rules: { late_days: number; min_sessions: number };
+  horizons: LiveHorizon[];
+  daily: Record<string, Array<Record<string, number | string | null>>>;
+  missing_sessions: string[];
+  late_sessions: string[];
+  freshness: Array<{ source: string; label: string; latest: string | null; age_days: number | null; limit_days: number | null; ok: boolean }>;
+}
+
 export type Range = "1M" | "3M" | "6M" | "1Y" | "5Y" | "ALL";
 
 export interface ScreenerRow {

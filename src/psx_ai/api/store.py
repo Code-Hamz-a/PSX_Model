@@ -18,7 +18,8 @@ import pandas as pd
 from psx_ai.api.analytics import (
     breadth_history, build_snapshot, dividend_table, sector_performance, sector_trends,
 )
-from psx_ai.config import PROJECT_ROOT, data_path
+from psx_ai.api import health
+from psx_ai.config import PROJECT_ROOT, data_path, load_config
 
 EOD_COLUMNS = [
     "date", "symbol", "company_name", "open", "high", "low", "close", "volume", "ldcp",
@@ -81,6 +82,9 @@ class DataStore:
         self._companies = _Cached(processed / "knowledge" / "index.json", _load_companies)
         self._news = _Cached(processed / "news.parquet", pd.read_parquet)
         self._actions = _Cached(processed / "corporate_actions.parquet", pd.read_parquet)
+        self._live = _Cached(processed / "live_track_record.json", _load_json)
+        self._sbp = _Cached(processed / "sbp_items.parquet", pd.read_parquet)
+        self._banks = _Cached(processed / "bank_items.parquet", pd.read_parquet)
         self._json: dict[Path, _Cached] = {}
         self._derived_cache: dict[str, tuple[tuple, Any]] = {}
 
@@ -173,6 +177,32 @@ class DataStore:
             return dividend_table(snap, actions, preds, self.eod["date"].max(), shares)
 
         return self._derived("dividends", (snap, actions, preds, companies), build)
+
+    def health_table(self, kind: str) -> tuple[pd.DataFrame, dict, dict] | None:
+        """Health measures ranked against sector peers, for "company" (SBP non-financial) or
+        "bank" (SBP financial sector). None when that SBP file has not been built."""
+        cfg = load_config("fundamentals")["health"]
+        try:
+            items = (self._sbp if kind == "company" else self._banks).get()
+        except FileNotFoundError:
+            return None
+        specs = cfg["companies" if kind == "company" else "banks"]
+        sectors = self.symbols.set_index("symbol")["sector"]
+
+        def build():
+            measures = (health.company_measures(items, cfg["basis_change"]) if kind == "company"
+                        else health.bank_measures(items))
+            return health.peer_ranks(measures, sectors, specs, cfg["min_peers"])
+
+        return self._derived(f"health_{kind}", (items, self.symbols), build), specs, cfg
+
+    @property
+    def live_track_record(self) -> dict | None:
+        """Live track record and data freshness (None until psx-live-check or psx-daily has run)."""
+        try:
+            return self._live.get()
+        except FileNotFoundError:
+            return None
 
     @property
     def breadth(self) -> pd.DataFrame:

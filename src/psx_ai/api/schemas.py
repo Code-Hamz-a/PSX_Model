@@ -360,6 +360,44 @@ class ModelPerformance(BaseModel):
     feature_importance: list[dict]
 
 
+class HealthMeasure(BaseModel):
+    key: str
+    label: str
+    group: str
+    better: str
+    value: float | None
+    peer_median: float | None
+    peers: str  # "sector" or "all" (sector too small that year)
+    status: str | None  # Strong / Average / Weak, None when not judged
+    flag: str | None  # "basis_change": growth across a possible change in reporting
+    note: str | None
+
+
+class CompanyHealth(BaseModel):
+    """SBP-based health of a company or bank, ranked against sector peers (not a prediction)."""
+    symbol: str
+    kind: str  # "company" (non-financial) or "bank"
+    sector: str
+    fiscal_year: int
+    period_end: str
+    groups: list[dict]
+    measures: list[HealthMeasure]
+    history: list[dict]
+    years_available: list[int]
+    source: str
+
+
+class LiveTrackRecord(BaseModel):
+    """Saved daily predictions compared with what happened afterwards (Phase 8)."""
+    generated: str
+    rules: dict[str, int]
+    horizons: list[dict]
+    daily: dict[str, list[dict]]
+    missing_sessions: list[str]
+    late_sessions: list[str]
+    freshness: list[dict]
+
+
 class ChatRequest(BaseModel):
     message: str
 

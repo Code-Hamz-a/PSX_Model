@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Star } from "lucide-react";
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -10,8 +10,9 @@ import { SymbolPicker } from "../components/SymbolPicker";
 import { Async, Card, Change, Segmented } from "../components/ui";
 import { compact, date, pct, price, trendClass } from "../lib/format";
 import { useWatchlist } from "../lib/storage";
+import { CompanyHealthTab } from "./CompanyHealth";
 
-const TABS = ["Overview", "Financials", "Ratios", "Performance", "Shareholding", "News"] as const;
+const TABS = ["Overview", "Company Health", "Financials", "Ratios", "Performance", "Shareholding", "News"] as const;
 type Tab = (typeof TABS)[number];
 
 const axis = { fill: "var(--muted)", fontSize: 11 };
@@ -131,7 +132,7 @@ function OverviewTab({ f }: { f: F }) {
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
           {f.ratios.filter((r) => r.value != null || r.sector_median != null).map((r) => <RatioTile key={r.key} r={r} />)}
         </div>
-        <div className="note">P/B, ROE and ROA need balance-sheet data that the PSX company page does not provide; PEG and margins are shown instead.</div>
+        <div className="note">P/B, ROE and ROA need balance-sheet data that the PSX company page does not provide; see the Company Health tab for ROE, debt, liquidity and cash flow from State Bank data.</div>
       </Card>
       <Card title={`Key Financial Highlights${f.annual.length ? ` (FY${f.annual[f.annual.length - 1].period})` : ""}`}><Highlights f={f} /></Card>
       <FinancialChart data={f.annual} />
@@ -249,7 +250,10 @@ function NewsTab({ f }: { f: F }) {
 export function FundamentalAnalysis({ initialTab = "Overview", base = "/fundamentals" }: { initialTab?: Tab; base?: string }) {
   const { symbol } = useParams();
   const sym = symbol?.toUpperCase();
-  const [tab, setTab] = useState<Tab>(initialTab);
+  // ?tab=Company%20Health opens a tab directly (links from other pages and the chatbot).
+  const [params] = useSearchParams();
+  const requested = params.get("tab");
+  const [tab, setTab] = useState<Tab>(TABS.find((t) => t === requested) ?? initialTab);
   const data = useFundamentals(sym);
   const navigate = useNavigate();
   const { symbols } = useWatchlist();
@@ -269,6 +273,7 @@ export function FundamentalAnalysis({ initialTab = "Overview", base = "/fundamen
               {TABS.map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>)}
             </div>
             {tab === "Overview" && <OverviewTab f={f} />}
+            {tab === "Company Health" && <CompanyHealthTab symbol={f.symbol} />}
             {tab === "Financials" && (
               <div className="grid">
                 <SeriesTable title="Annual" data={f.annual} />

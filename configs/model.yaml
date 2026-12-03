@@ -44,6 +44,26 @@ live:
   dl_model: dl_lstm
   max_age_days: 60
 
+live_check:
+  # Phase 8 (psx_ai.evaluation.live): the live track record compares the predictions saved on
+  # the day (data/processed/prediction_log) with what then happened, using the same labels as
+  # training. Rules fixed on 2026-11-11, before any live result was computed:
+  # - a log file written more than late_days after its session is not counted as live;
+  # - no conclusion about a horizon until it has min_sessions matured sessions (shown as
+  #   "too early" until then);
+  # - no backfilling: a session without a saved prediction stays missing.
+  late_days: 3
+  min_sessions: 60
+  # Data freshness: the daily run warns when a source's latest date is older than this many
+  # calendar days (weekends and holidays included, hence 4 for daily market data).
+  max_age_days:
+    market_data: 4
+    indices: 4
+    news: 3
+    predictions: 4
+    company_pages: 10
+    lightgbm: 14
+
 backtest:
   # Every `horizon` sessions buy the top_k symbols by predicted probability, equal weight.
   top_k: 10

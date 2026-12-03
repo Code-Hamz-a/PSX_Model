@@ -1,4 +1,4 @@
-import { Check, Copy, Mic, Paperclip, SendHorizontal, ThumbsDown, ThumbsUp, Trash2, User } from "lucide-react";
+import { ArrowUp, Check, Copy, Plus, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useChat } from "../api/hooks";
@@ -76,73 +76,100 @@ export function Chat() {
     setMessages((all) => all.map((m) => (m.id === id ? { ...m, feedback: m.feedback === feedback ? undefined : feedback } : m)));
 
   const lastBot = [...messages].reverse().find((m) => m.role === "bot");
+  const composer = (
+    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} busy={chat.isPending} autoFocus
+      placeholder={messages.length ? "Reply to Nova..." : "Ask about stocks, sectors or the market..."} />
+  );
+
+  // Empty chat: greeting and the message box in the middle of the page.
+  if (messages.length === 0 && !chat.isPending) {
+    return (
+      <div className="chat-page">
+        <div className="chat-empty">
+          <Welcome />
+          {composer}
+          <div className="chat-suggestions">
+            {SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="chat-page">
-      <div className="page-head">
-        <div>
-          <h1 className="page-title">AI Chatbot</h1>
-          <div className="page-sub">Your intelligent assistant for PSX market insights</div>
-        </div>
-        {messages.length > 0 && (
-          <button className="btn-ghost" onClick={() => setMessages([])}><Trash2 size={15} /> New chat</button>
-        )}
+      <div className="chat-top">
+        <span className="chat-top-title"><img src={icon} alt="" width={20} height={20} /> Nova</span>
+        <button className="btn-ghost" onClick={() => setMessages([])}><Plus size={15} /> New chat</button>
       </div>
-
-      <section className="card chat-card">
-        <div className="chat-list" ref={listRef}>
-          {messages.length === 0 && <Welcome onPick={send} />}
+      <div className="chat-scroll" ref={listRef}>
+        <div className="chat-thread">
           {messages.map((m) =>
             m.role === "user" ? (
-              <div key={m.id} className="msg user">
-                <div className="bubble">{m.text}</div>
-                <div className="avatar user-avatar"><User size={16} /></div>
-              </div>
+              <div key={m.id} className="turn user"><div className="user-msg">{m.text}</div></div>
             ) : (
-              <BotMessage key={m.id} m={m} onRate={rate} followups={m.id === lastBot?.id && !chat.isPending ? m.data?.followups : undefined} onPick={send} />
+              <BotMessage key={m.id} m={m} onRate={rate} onPick={send}
+                followups={m.id === lastBot?.id && !chat.isPending ? m.data?.followups : undefined} />
             ),
           )}
           {chat.isPending && (
-            <div className="msg bot">
-              <img className="avatar" src={icon} alt="" />
-              <div className="bubble typing"><span /><span /><span /> Analyzing market data...</div>
+            <div className="turn bot">
+              <img className="bot-mark" src={icon} alt="" />
+              <div className="thinking"><span /><span /><span /> Analyzing market data...</div>
             </div>
           )}
         </div>
-
-        <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
-          <button type="button" className="icon-plain" disabled title="Attachments are not available yet"><Paperclip size={18} /></button>
-          <textarea
-            rows={1}
-            value={draft}
-            placeholder="Ask about stocks, sectors or the market... (English or Roman Urdu)"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); }
-            }}
-          />
-          <button type="button" className="icon-plain" disabled title="Voice input is not available yet"><Mic size={18} /></button>
-          <button type="submit" className="send-btn" disabled={!draft.trim() || chat.isPending} aria-label="Send"><SendHorizontal size={18} /></button>
-        </form>
-      </section>
-      <div className="small muted chat-foot">
-        Answers come from StockNova's own PSX data and AI model. They are not investment advice.
+      </div>
+      <div className="chat-dock">
+        {composer}
+        <div className="chat-foot">Nova answers from StockNova's own PSX data and AI model. Not investment advice.</div>
       </div>
     </div>
   );
 }
 
-function Welcome({ onPick }: { onPick: (q: string) => void }) {
+function Composer({ value, onChange, onSend, busy, placeholder, autoFocus }: {
+  value: string; onChange: (v: string) => void; onSend: () => void; busy: boolean; placeholder: string; autoFocus?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  // Grow with the text, up to the CSS max-height.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return (
+    <form className="composer" onSubmit={(e) => { e.preventDefault(); onSend(); }} onClick={() => ref.current?.focus()}>
+      <textarea
+        ref={ref}
+        rows={1}
+        value={value}
+        autoFocus={autoFocus}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(); }
+        }}
+      />
+      <div className="composer-bar">
+        <span className="composer-hint">English or Roman Urdu</span>
+        <button type="submit" className="composer-send" disabled={!value.trim() || busy} aria-label="Send">
+          <ArrowUp size={18} />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Welcome() {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
     <div className="chat-welcome">
-      <img src={icon} alt="" width={56} height={56} />
-      <h3>Assalam o Alaikum! I am Nova, your AI assistant.</h3>
-      <p className="muted">
-        Ask me about PSX stocks, sectors and the market. I answer from our own data and AI model, in English or Roman Urdu.
-      </p>
-      <div className="chat-suggestions">
-        {SUGGESTIONS.map((s) => <button key={s} onClick={() => onPick(s)}>{s}</button>)}
-      </div>
+      <img src={icon} alt="" width={44} height={44} />
+      <h2>{part}! Main Nova hoon.</h2>
+      <p className="muted">PSX stocks, sectors aur market ke baare mein poochiye. Jawab hamare apne data aur AI model se.</p>
     </div>
   );
 }
@@ -155,20 +182,19 @@ function BotMessage({ m, onRate, followups, onPick }: {
     navigator.clipboard?.writeText(m.text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {});
   };
   return (
-    <div className="msg bot">
-      <img className="avatar" src={icon} alt="" />
-      <div className="msg-body">
-        <div className={`bubble${m.error ? " error" : ""}`}>
+    <div className="turn bot">
+      <img className="bot-mark" src={icon} alt="" />
+      <div className="bot-body">
+        <div className={`bot-text${m.error ? " error" : ""}`}>
           <RichText text={m.text} />
           {m.data?.blocks.map((b, i) => <ChatTableView key={i} table={b} />)}
           {m.data?.disclaimer && <div className="chat-disclaimer">{m.data.disclaimer}</div>}
         </div>
         <div className="msg-meta">
-          <span>{clock(m.at)}</span>
-          {m.data && <span>· data {date(m.data.as_of)}{m.data.source.startsWith("llm:") && " · AI-generated"}</span>}
           <button onClick={copy} title="Copy">{copied ? <Check size={14} /> : <Copy size={14} />}</button>
           <button className={m.feedback === "up" ? "on" : ""} onClick={() => onRate(m.id, "up")} title="Helpful"><ThumbsUp size={14} /></button>
           <button className={m.feedback === "down" ? "on" : ""} onClick={() => onRate(m.id, "down")} title="Not helpful"><ThumbsDown size={14} /></button>
+          <span className="meta-text">{clock(m.at)}{m.data && <> · data {date(m.data.as_of)}</>}</span>
         </div>
         {followups && followups.length > 0 && (
           <div className="chat-suggestions small-chips">

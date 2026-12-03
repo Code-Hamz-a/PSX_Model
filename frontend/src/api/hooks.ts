@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import type {
-  Announcement, BreadthPoint, Candle, ChatResponse, DividendRow, NewsItem, Fundamentals, IndexCard, IndexHistory, MarketSummary, ModelPerformance, Movers, Overview,
+  Announcement, BreadthPoint, Candle, ChatResponse, CompanyHealth, DividendRow, NewsItem, Fundamentals, IndexCard, IndexHistory, LiveTrackRecord, MarketSummary, ModelPerformance, Movers, Overview,
   PredictionList, Range, ScreenerRow, SectorRow, SeriesPoint, SignalLabel, StockProfile, TradeSetup,
   StockDetail, SymbolInfo,
 } from "./types";
@@ -87,6 +87,14 @@ export const useModelPerformance = () =>
     staleTime: STALE,
   });
 
+export const useLiveTrackRecord = () =>
+  useQuery({
+    queryKey: ["model-live"],
+    queryFn: () => get<LiveTrackRecord>("/model/live"),
+    staleTime: STALE,
+    retry: false,
+  });
+
 export const useScreener = () =>
   useQuery({
     queryKey: ["screener"],
@@ -137,6 +145,15 @@ export const useHistories = (symbols: string[], range: Range = "1Y") =>
       queryFn: () => get<Candle[]>(`/stocks/${s}/history?range=${range}&adjusted=false`),
       staleTime: STALE,
     })),
+  });
+
+export const useCompanyHealth = (symbol: string | undefined) =>
+  useQuery({
+    queryKey: ["health", symbol],
+    queryFn: () => get<CompanyHealth>(`/stocks/${symbol}/health`),
+    enabled: !!symbol,
+    staleTime: STALE,
+    retry: (count, e) => !(e instanceof ApiError && e.status === 404) && count < 2,
   });
 
 export const useFundamentals = (symbol: string | undefined) =>
