@@ -1,11 +1,11 @@
 # Data Quality Report
 
-- Date range: **2014-01-01 to 2026-12-03**
-- Sessions: **3186**, rows: **1,178,365**
-- Symbols: **1124** total, **511** active, **613** delisted/suspended
-- Rows with no trade (volume 0): **12,784**
+- Date range: **2014-01-01 to 2026-12-16**
+- Sessions: **3195**, rows: **1,182,827**
+- Symbols: **1125** total, **509** active, **616** delisted/suspended
+- Rows with no trade (volume 0): **12,785**
 - Bad price prints blanked: **5**
-- Rows without a usable daily return (`valid_return = False`): **5,949**
+- Rows without a usable daily return (`valid_return = False`): **5,950**
 
 ## Coverage per year
 Fewer than ~245 sessions in a year means some PSX files are missing.
@@ -24,7 +24,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 |   2023 |        244 |       489 |  82029 |
 |   2024 |        246 |       521 | 100755 |
 |   2025 |        250 |       517 | 116439 |
-|   2026 |        229 |       543 | 111845 |
+|   2026 |        238 |       544 | 116307 |
 
 ## Corporate actions detected
 `marked` = XD/XB/XR on the ex-date, `unmarked` = LDCP gap without marker (splits etc.),
@@ -34,7 +34,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 | event         |   count |
 |:--------------|--------:|
 | marked        |    4738 |
-| unmarked      |     117 |
+| unmarked      |     120 |
 | suspicious    |      18 |
 | consolidation |       6 |
 
@@ -43,7 +43,7 @@ The PSX file for the session before each of these dates does not exist.
 
 2015-05-20, 2015-05-27, 2015-06-12, 2015-12-22, 2016-01-05, 2016-01-11, 2016-02-29, 2016-04-14, 2016-08-26, 2016-08-31, 2016-09-19, 2016-09-26, 2018-07-20, 2021-02-10, 2023-05-19
 
-## Close outside the day's high-low range (18,916 traded rows, 1.6%)
+## Close outside the day's high-low range (19,002 traded rows, 1.6%)
 Probably how PSX computes the official closing price (not verified). Kept as-is.
 Candlestick features should not assume low <= close <= high.
 
@@ -93,9 +93,9 @@ training (ETFs and post-split sessions are common here).
 | Textile Spinning                         |               43 |
 | Textile Composite                        |               38 |
 | Inv. Banks / Inv. Cos. / Securities Cos. |               34 |
-| Insurance                                |               33 |
-| Chemical                                 |               28 |
+| Insurance                                |               31 |
 | Sugar & Allied Industries                |               28 |
+| Chemical                                 |               27 |
 | Food & Personal Care Products            |               27 |
 | Technology & Communication               |               23 |
 | Modarabas                                |               20 |
@@ -109,7 +109,7 @@ training (ETFs and post-split sessions are common here).
 | Paper, Board & Packaging                 |               11 |
 | Oil & Gas Marketing Companies            |               10 |
 | Automobile Assembler                     |               10 |
-| Exchange Traded Funds                    |                9 |
+| Exchange Traded Funds                    |               10 |
 | Glass & Ceramics                         |                8 |
 | Cable & Electrical Goods                 |                7 |
 | Real Estate Investment Trust             |                7 |
