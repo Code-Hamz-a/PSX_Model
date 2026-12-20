@@ -1,6 +1,6 @@
 # Live track record
 
-Generated 2026-12-18 20:17. Predictions saved on the day (data/processed/prediction_log) compared with what happened afterwards, using the training labels (beat the universe median). Rules fixed before the first result: a file written more than 3 days after its session is not counted; no conclusion before 60 matured sessions; no backfilling.
+Generated 2026-12-21 01:49. Predictions saved on the day (data/processed/prediction_log) compared with what happened afterwards, using the training labels (beat the universe median). Rules fixed before the first result: a file written more than 3 days after its session is not counted; no conclusion before 60 matured sessions; no backfilling.
 
 ## Summary by horizon
 
@@ -120,10 +120,10 @@ Files written late, not counted (0): none
 
 | Source | Latest | Age (days) | Limit | OK |
 |---|---|---|---|---|
-| PSX daily prices | 2026-12-18 | 0 | 4 | yes |
-| Index values | 2026-12-18 | 0 | 4 | yes |
-| Business news | 2026-12-18 | 0 | 3 | yes |
-| AI predictions | 2026-12-18 | 0 | 4 | yes |
-| Company pages | 2026-12-07 | 11 | 10 | **no** |
-| AI model training | 2026-12-07 | 11 | 14 | yes |
-| Deep learning model data | 2026-10-09 | 70 | 60 | **no** |
+| PSX daily prices | 2026-12-18 | 3 | 4 | yes |
+| Index values | 2026-12-18 | 3 | 4 | yes |
+| Business news | 2026-12-18 | 3 | 3 | yes |
+| AI predictions | 2026-12-18 | 3 | 4 | yes |
+| Company pages | 2026-12-20 | 1 | 10 | yes |
+| AI model training | 2026-12-07 | 14 | 14 | yes |
+| Deep learning model data | 2026-12-10 | 8 | 60 | yes |
