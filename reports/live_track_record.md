@@ -1,17 +1,17 @@
 # Live track record
 
-Generated 2026-12-21 01:49. Predictions saved on the day (data/processed/prediction_log) compared with what happened afterwards, using the training labels (beat the universe median). Rules fixed before the first result: a file written more than 3 days after its session is not counted; no conclusion before 60 matured sessions; no backfilling.
+Generated 2026-12-24 22:31. Predictions saved on the day (data/processed/prediction_log) compared with what happened afterwards, using the training labels (beat the universe median). Rules fixed before the first result: a file written more than 3 days after its session is not counted; no conclusion before 60 matured sessions; no backfilling.
 
 ## Summary by horizon
 
 | Horizon | Saved | Matured | Status | Live AUC | Backtest AUC | Sessions AUC > 0.5 | BUY hit | SELL hit | BUY return | SELL return |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 33 | 32 | too_early | 0.630 | 0.572 | 32 of 32 | 65.5% | 34.7% | -0.0% | -0.9% |
-| 5 | 35 | 30 | too_early | 0.596 | 0.560 | 25 of 30 | 61.5% | 38.8% | 0.1% | -0.8% |
-| 20 | 35 | 18 | too_early | 0.591 | 0.578 | 15 of 18 | 60.8% | 40.4% | 0.8% | -0.3% |
-| 63 | 25 | 0 | too_early | – | 0.570 | – | – | – | – | – |
-| 126 | 25 | 0 | too_early | – | 0.555 | – | – | – | – | – |
-| 252 | 25 | 0 | too_early | – | 0.532 | – | – | – | – | – |
+| 1 | 37 | 36 | too_early | 0.628 | 0.572 | 36 of 36 | 65.7% | 35.2% | -0.0% | -0.9% |
+| 5 | 39 | 34 | too_early | 0.603 | 0.560 | 28 of 34 | 63.3% | 38.4% | -0.0% | -1.3% |
+| 20 | 39 | 21 | too_early | 0.615 | 0.578 | 18 of 21 | 64.5% | 37.9% | 0.1% | -1.9% |
+| 63 | 29 | 0 | too_early | – | 0.570 | – | – | – | – | – |
+| 126 | 29 | 0 | too_early | – | 0.555 | – | – | – | – | – |
+| 252 | 29 | 0 | too_early | – | 0.532 | – | – | – | – | – |
 
 BUY hit = share of BUY picks that beat the median (base 50%); SELL hit should be below 50%. Returns are average forward returns over the horizon, before costs.
 
@@ -51,6 +51,10 @@ BUY hit = share of BUY picks that beat the median (base 50%); SELL hit should be
 | 2026-12-14 |      150 | 0.738 |     0.839 |      0.300 |       -0.002 |        -0.018 |       -0.009 |
 | 2026-12-15 |      150 | 0.794 |     0.839 |      0.167 |       -0.007 |        -0.039 |       -0.018 |
 | 2026-12-16 |      150 | 0.779 |     0.871 |      0.200 |       -0.005 |        -0.027 |       -0.017 |
+| 2026-12-18 |      150 | 0.691 |     0.839 |      0.300 |       -0.010 |        -0.025 |       -0.017 |
+| 2026-12-21 |      150 | 0.518 |     0.516 |      0.467 |        0.002 |        -0.005 |       -0.001 |
+| 2026-12-22 |      150 | 0.615 |     0.645 |      0.400 |       -0.001 |        -0.010 |       -0.004 |
+| 2026-12-23 |      150 | 0.641 |     0.677 |      0.400 |       -0.001 |        -0.004 |       -0.004 |
 
 ## Horizon 5: by session
 
@@ -86,6 +90,10 @@ BUY hit = share of BUY picks that beat the median (base 50%); SELL hit should be
 | 2026-12-08 |      150 | 0.845 |     0.935 |      0.133 |       -0.007 |        -0.066 |       -0.038 |
 | 2026-12-09 |      150 | 0.781 |     0.903 |      0.267 |       -0.008 |        -0.068 |       -0.044 |
 | 2026-12-10 |      150 | 0.740 |     0.871 |      0.267 |       -0.008 |        -0.066 |       -0.038 |
+| 2026-12-11 |      150 | 0.790 |     0.935 |      0.233 |       -0.015 |        -0.065 |       -0.046 |
+| 2026-12-14 |      150 | 0.751 |     0.806 |      0.200 |       -0.017 |        -0.070 |       -0.039 |
+| 2026-12-15 |      150 | 0.587 |     0.710 |      0.433 |       -0.012 |        -0.043 |       -0.024 |
+| 2026-12-16 |      150 | 0.493 |     0.613 |      0.567 |       -0.006 |        -0.016 |       -0.009 |
 
 ## Horizon 20: by session
 
@@ -109,6 +117,9 @@ BUY hit = share of BUY picks that beat the median (base 50%); SELL hit should be
 | 2026-11-17 |      149 | 0.725 |     0.839 |      0.233 |       -0.014 |        -0.102 |       -0.050 |
 | 2026-11-18 |      149 | 0.806 |     0.903 |      0.167 |       -0.029 |        -0.121 |       -0.065 |
 | 2026-11-19 |      149 | 0.780 |     0.871 |      0.167 |       -0.027 |        -0.097 |       -0.060 |
+| 2026-11-20 |      149 | 0.760 |     0.871 |      0.233 |       -0.033 |        -0.117 |       -0.072 |
+| 2026-11-23 |      149 | 0.743 |     0.839 |      0.233 |       -0.041 |        -0.122 |       -0.078 |
+| 2026-11-24 |      149 | 0.777 |     0.903 |      0.233 |       -0.037 |        -0.101 |       -0.077 |
 
 ## Gaps
 
@@ -120,10 +131,10 @@ Files written late, not counted (0): none
 
 | Source | Latest | Age (days) | Limit | OK |
 |---|---|---|---|---|
-| PSX daily prices | 2026-12-18 | 3 | 4 | yes |
-| Index values | 2026-12-18 | 3 | 4 | yes |
-| Business news | 2026-12-18 | 3 | 3 | yes |
-| AI predictions | 2026-12-18 | 3 | 4 | yes |
-| Company pages | 2026-12-20 | 1 | 10 | yes |
-| AI model training | 2026-12-07 | 14 | 14 | yes |
-| Deep learning model data | 2026-12-10 | 8 | 60 | yes |
+| PSX daily prices | 2026-12-24 | 0 | 4 | yes |
+| Index values | 2026-12-24 | 0 | 4 | yes |
+| Business news | 2026-12-24 | 0 | 3 | yes |
+| AI predictions | 2026-12-24 | 0 | 4 | yes |
+| Company pages | 2026-12-20 | 4 | 10 | yes |
+| AI model training | 2026-12-07 | 17 | 14 | **no** |
+| Deep learning model data | 2026-12-10 | 14 | 60 | yes |

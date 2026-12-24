@@ -1,9 +1,9 @@
 # Data Quality Report
 
-- Date range: **2014-01-01 to 2026-12-18**
-- Sessions: **3197**, rows: **1,183,823**
-- Symbols: **1125** total, **509** active, **616** delisted/suspended
-- Rows with no trade (volume 0): **12,787**
+- Date range: **2014-01-01 to 2026-12-24**
+- Sessions: **3201**, rows: **1,185,804**
+- Symbols: **1125** total, **507** active, **618** delisted/suspended
+- Rows with no trade (volume 0): **12,788**
 - Bad price prints blanked: **5**
 - Rows without a usable daily return (`valid_return = False`): **5,950**
 
@@ -24,7 +24,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 |   2023 |        244 |       489 |  82029 |
 |   2024 |        246 |       521 | 100755 |
 |   2025 |        250 |       517 | 116439 |
-|   2026 |        240 |       544 | 117303 |
+|   2026 |        244 |       544 | 119284 |
 
 ## Corporate actions detected
 `marked` = XD/XB/XR on the ex-date, `unmarked` = LDCP gap without marker (splits etc.),
@@ -33,7 +33,7 @@ Fewer than ~245 sessions in a year means some PSX files are missing.
 
 | event         |   count |
 |:--------------|--------:|
-| marked        |    4738 |
+| marked        |    4739 |
 | unmarked      |     120 |
 | suspicious    |      18 |
 | consolidation |       6 |
@@ -43,7 +43,7 @@ The PSX file for the session before each of these dates does not exist.
 
 2015-05-20, 2015-05-27, 2015-06-12, 2015-12-22, 2016-01-05, 2016-01-11, 2016-02-29, 2016-04-14, 2016-08-26, 2016-08-31, 2016-09-19, 2016-09-26, 2018-07-20, 2021-02-10, 2023-05-19
 
-## Close outside the day's high-low range (19,021 traded rows, 1.6%)
+## Close outside the day's high-low range (19,071 traded rows, 1.6%)
 Probably how PSX computes the official closing price (not verified). Kept as-is.
 Candlestick features should not assume low <= close <= high.
 
@@ -90,13 +90,13 @@ training (ETFs and post-split sessions are common here).
 
 | sector                                   |   active_symbols |
 |:-----------------------------------------|-----------------:|
-| Textile Spinning                         |               43 |
+| Textile Spinning                         |               42 |
 | Textile Composite                        |               38 |
 | Inv. Banks / Inv. Cos. / Securities Cos. |               34 |
 | Insurance                                |               31 |
 | Sugar & Allied Industries                |               28 |
 | Chemical                                 |               27 |
-| Food & Personal Care Products            |               27 |
+| Food & Personal Care Products            |               26 |
 | Technology & Communication               |               23 |
 | Modarabas                                |               20 |
 | Commercial Banks                         |               19 |

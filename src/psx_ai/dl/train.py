@@ -60,7 +60,8 @@ def split_train_val(sessions: pd.DatetimeIndex, train_end: pd.Timestamp, val_ses
 
 class Runner:
     def __init__(self, arch: str, data_path: Path, out_root: Path, smoke: bool, device: str | None,
-                 overrides: dict | None = None, tag: str | None = None, track_test: bool = False):
+                 overrides: dict | None = None, tag: str | None = None, track_test: bool = False,
+                 feature_columns: list[str] | None = None):
         self.arch = arch
         self.cfg = load_config("dl")
         mcfg = load_config("model")
@@ -83,7 +84,7 @@ class Runner:
         self.name = f"dl_{arch}" + (f"_{tag}" if tag else "") + ("_smoke" if smoke else "")
         self.run_dir = out_root / "models" / self.name
         log.info("Loading %s", data_path)
-        self.data = SequenceData(pd.read_parquet(data_path), self.horizons, self.seq_len)
+        self.data = SequenceData(pd.read_parquet(data_path), self.horizons, self.seq_len, feature_columns)
         self.sessions = pd.DatetimeIndex(np.sort(np.unique(self.data.dates)))
         log.info("Device %s, %d rows, %d features", self.device, len(self.data.dates), self.data.n_features)
 

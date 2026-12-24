@@ -33,11 +33,13 @@ def export_dl_dataset(features: pd.DataFrame, horizons: list[int]) -> pd.DataFra
 
 
 class SequenceData:
-    def __init__(self, df: pd.DataFrame, horizons: list[int], seq_len: int):
+    def __init__(self, df: pd.DataFrame, horizons: list[int], seq_len: int, feature_columns: list[str] | None = None):
+        """``feature_columns`` defaults to the 43 live features; experiments may pass more."""
         df = df.sort_values(["symbol", "date"]).reset_index(drop=True)
         self.horizons, self.seq_len = horizons, seq_len
+        self.feature_columns = list(feature_columns or FEATURE_COLUMNS)
         self.dates = df["date"].to_numpy()
-        self.raw = df[FEATURE_COLUMNS].to_numpy(np.float32)
+        self.raw = df[self.feature_columns].to_numpy(np.float32)
         self.labels = df[[f"label_{h}" for h in horizons]].to_numpy(np.float32, copy=True)
         self.in_universe = df["in_universe"].to_numpy(bool)
         self.has_history = df.groupby("symbol").cumcount().to_numpy() >= seq_len - 1
