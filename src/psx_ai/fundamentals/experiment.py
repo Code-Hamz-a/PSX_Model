@@ -28,7 +28,7 @@ from psx_ai.evaluation.backtest import backtest, summarize
 from psx_ai.evaluation.walk_forward import classification_metrics, walk_forward_folds
 from psx_ai.features.build import FEATURES_FILE
 from psx_ai.features.technical import FEATURE_COLUMNS
-from psx_ai.fundamentals import announcements, banks, economy, features, international, sbp, surprise
+from psx_ai.fundamentals import announcement_text, announcements, banks, economy, features, international, sbp, surprise
 from psx_ai.logging_utils import get_logger
 
 log = get_logger(__name__)
@@ -65,6 +65,13 @@ def test_spec(test: str) -> dict:
                 "features": international.model_features(), "file": international.OUTPUT_FILE, "marker": "intl_sp500_beta_250",
                 "timing": "World prices enter only from the PSX session after their date; news windows end the day "
                           "before; monthly risk indices enter after their publication lag."}
+    if test == "C2":
+        return {"name": "announcement_text", "label": "announcement text scores (text model trained on market-reaction labels)",
+                "features": announcement_text.model_features(), "file": announcement_text.OUTPUT_FILE,
+                "marker": "ann_text_mean_90",
+                "timing": "Announcements of year Y are scored by a text model fitted only on announcements whose "
+                          "5-session reaction window ended by the last session of year Y-1; a stock's features on "
+                          "date t use only announcements dated before t."}
     if test == "C":
         return {"name": "announcement", "label": "announcement features from PSX announcement titles",
                 "features": announcements.model_features(), "file": announcements.OUTPUT_FILE, "marker": "ann_total_30",
@@ -206,7 +213,7 @@ def run(horizons: list[int] | None = None, test: str = "B") -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare the technical model with and without an extra feature group")
-    parser.add_argument("--test", choices=["B", "B2", "B3", "C", "D", "E"], default="B", help="B = PSX page fundamentals, B2 = SBP fundamentals, B3 = SBP + banks + earnings surprise, C = announcements, D = international, E = economy")
+    parser.add_argument("--test", choices=["B", "B2", "B3", "C", "C2", "D", "E"], default="B", help="B = PSX page fundamentals, B2 = SBP fundamentals, B3 = SBP + banks + earnings surprise, C = announcements, C2 = announcement text scores, D = international, E = economy")
     parser.add_argument("--horizon", type=int, action="append", help="horizon in sessions (repeatable)")
     args = parser.parse_args()
     run(args.horizon, args.test)
