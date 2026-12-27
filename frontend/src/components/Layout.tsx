@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, CircleHelp, Moon, Settings, Sun, User } from "lucide-react";
+import { Bell, ChevronDown, CircleHelp, Menu, Moon, Settings, Sun, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useNotifications } from "../lib/notifications";
@@ -8,12 +8,15 @@ import { NAV } from "../nav";
 import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 
-function Sidebar() {
+function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { pathname } = useLocation();
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${open ? " open" : ""}`} id="app-sidebar">
       <div className="brand">
         <Logo size={40} />
+        <button className="icon-btn sidebar-close" onClick={onClose} aria-label="Close menu">
+          <X size={18} />
+        </button>
       </div>
       <nav className="nav">
         {NAV.map(({ label, path, icon: Icon, phase, children }) => children ? (
@@ -59,7 +62,7 @@ function UserMenu() {
     <div className="user-menu" ref={ref}>
       <button className="user-btn" onClick={() => setOpen((o) => !o)}>
         <div className="avatar">{initials(profile.name)}</div>
-        <div style={{ textAlign: "left" }}>
+        <div className="user-name" style={{ textAlign: "left" }}>
           <div style={{ fontWeight: 600 }}>{profile.name}</div>
           <div className="small muted">{profile.plan}</div>
         </div>
@@ -76,11 +79,15 @@ function UserMenu() {
   );
 }
 
-function Header() {
+function Header({ navOpen, onMenu }: { navOpen: boolean; onMenu: () => void }) {
   const { theme, toggle } = useTheme();
   const { unread } = useNotifications();
   return (
     <header className="header">
+      <button className="icon-btn menu-btn" onClick={onMenu} aria-label="Open menu"
+        aria-controls="app-sidebar" aria-expanded={navOpen}>
+        <Menu size={18} />
+      </button>
       <SearchBox />
       <div className="header-right">
         <Link className="icon-btn bell" to="/alerts" title="Alerts & notifications">
@@ -99,11 +106,27 @@ function Header() {
 export function Layout() {
   const prefs = usePrefs();
   useEffect(() => applyPrefs(prefs), [prefs]);
+  // On phones the sidebar is a slide-in drawer: it closes after a page is chosen,
+  // on Escape, or when the dimmed area beside it is tapped.
+  const [navOpen, setNavOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setNavOpen(false), [pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.body.classList.add("nav-locked");
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("nav-locked");
+    };
+  }, [navOpen]);
   return (
     <div className="app">
-      <Sidebar />
+      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+      {navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} />}
       <div className="main">
-        <Header />
+        <Header navOpen={navOpen} onMenu={() => setNavOpen(true)} />
         <main className="content">
           <Outlet />
           <p className="disclaimer">

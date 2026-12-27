@@ -54,7 +54,7 @@ function Header({ s, p }: { s: StockDetail; p?: StockProfile }) {
           <RangeBar label="Day Range" low={p?.day_low ?? q.low} high={p?.day_high ?? q.high} value={q.close} />
           <RangeBar label="52 Week Range" low={p?.low_52w ?? s.low_52w} high={p?.high_52w ?? s.high_52w} value={q.close} />
         </div>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(4, auto)", gap: 18 }}>
+        <div className="grid stock-ohlc">
           {[["Open", price(q.open)], ["High", price(q.high)], ["Low", price(q.low)], ["Volume", compact(q.volume)]].map(([l, v]) => (
             <div key={l}><div className="small muted">{l}</div><div style={{ fontWeight: 600 }}>{v}</div></div>
           ))}
