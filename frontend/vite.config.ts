@@ -31,4 +31,7 @@ export default defineConfig({
     // project on this machine, so the API uses 8010 (override with PSX_API_PORT).
     proxy: { "/api": `http://127.0.0.1:${process.env.PSX_API_PORT ?? 8010}` },
   },
+  // `vite preview` reuses the proxy above. Allow Cloudflare quick-tunnel links
+  // (https://<words>.trycloudflare.com) so the preview can be shared for a demo.
+  preview: { allowedHosts: [".trycloudflare.com"] },
 });
