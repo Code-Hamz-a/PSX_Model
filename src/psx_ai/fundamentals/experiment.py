@@ -124,6 +124,13 @@ def compare(h: int, df: pd.DataFrame, model_cfg: dict, gate: dict, test: str, sp
     for g in groups:
         both[f"prob_{g}"] = runs[g]["prob"].to_numpy()
     both.to_parquet(data_path("processed") / f"{spec['name']}_oos_h{h}.parquet", index=False)
+    return score_oos(both, h, model_cfg, gate, test)
+
+
+def score_oos(both: pd.DataFrame, h: int, model_cfg: dict, gate: dict, test: str) -> dict:
+    """Metrics, per-year AUC, backtests and gate checks of prob_A vs prob_<test> on saved predictions."""
+    label, fwd = f"label_{h}", f"fwd_ret_{h}"
+    groups = ["A", test]
     scored = both[both[label].notna()]
 
     def metrics(frame: pd.DataFrame, g: str) -> dict:

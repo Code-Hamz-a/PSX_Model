@@ -238,6 +238,7 @@ experiment:
     - {test: S, features: "sector rotation: sector price features + sector world/rate exposures and state (phase6)", result: "not passed on 20, 63 (B lower AUC on both)"}
     - {test: L, features: "LSTM (Colab) with Test B3's 23 fundamental ranks + 3 coverage flags (lstm_fundamental)", result: "not passed on 5, 20 (AUC -0.0051 / -0.0097, 3 of 9 years each; CAGR higher but drawdown 5.9 / 12.4 points worse)"}
     - {test: C2, features: "6 announcement text-score features, text model trained on market reaction labels (announcement_text)", result: "not passed on all six horizons (AUC lower on all; h1 -0.0010, worst h252 -0.0121; words added nothing over event type)"}
+    - {test: AB3, features: "50/50 blend of Test A and Test B3 out-of-sample predictions (blend; nothing retrained)", result: "not passed on all six horizons (AUC gain below 0.005 on all; h1 +0.0017 in 9 of 9 years and h5 +0.0016 in 7 of 9 with better backtest, but both too small; h63/h126 lower)"}
 
 # Phase 8 (live), decided 2026-11-11: no feature group passed the gate (tries above), so the
 # live model is unchanged (LightGBM + dl_lstm on price, volume and market features). None of
@@ -298,3 +299,20 @@ lstm_fundamental:
     has_sbp: sbp
     has_bank: bank
     has_surprise: earn_surprise
+
+# Try 11 (Test AB3), declared on 2026-12-28 before any blended number was computed: does a
+# 50/50 blend of the technical model (Test A) and the technical + fundamental model (Test B3)
+# beat Test A alone? Uses the saved out-of-sample walk-forward predictions of try 5
+# (data/processed/phase3_oos_h{h}.parquet; prob_A, prob_B3), so no model is retrained and the
+# rows, folds and gaps are those of try 5. Blend = blend_weight * prob_B3 + (1 - blend_weight)
+# * prob_A, with the weight fixed here and never tuned. B3 was chosen as the most complete
+# fundamental set, not by its results; no other fundamental model is blended in this try.
+# Gate: experiment.gate per horizon (AUC gain >= 0.005 over Test A, better in >= 6 of the 9
+# test years, backtest top 10 at 0.2% cost per side with CAGR higher and max drawdown not more
+# than 5 points worse). A pass on a horizon would only make the blend a live candidate: it
+# would be retrained with current data and checked on the live track record first.
+blend:
+  test: AB3
+  source_test: B3
+  blend_weight: 0.5
+  horizons: [1, 5, 20, 63, 126, 252]
