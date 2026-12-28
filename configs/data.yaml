@@ -41,6 +41,39 @@ news:
     labels_file: news_sentiment_labels.csv
     min_f1_gain: 0.05
     batch_size: 32
+    # Phase 7b (psx_ai.news.finetune), declared 2026-12-28 before any training or scoring.
+    # Fine-tune FinBERT on Hamza Arif's own labels: 460 headlines in
+    # data/processed/news_labels_batch1.xlsx, labelled for Pakistan's economy / PSX (decided
+    # 2026-12-28). After review he kept all first-pass labels; the Guide sheet's rules R0-R13
+    # were suggestions only. Settings are fixed here and
+    # are not tuned on the test folds.
+    finetune:
+      labels_xlsx: news_labels_batch1.xlsx
+      base_model: ProsusAI/finbert      # downloaded from Hugging Face on Colab
+      # Cross-validation: StratifiedGroupKFold, shuffled with seed. Group = the headline in lower
+      # case with digits and weekday names removed, so repeated templates ("Gold price per tola
+      # rises Rs#") never sit in both train and test.
+      folds: 5
+      seed: 42
+      epochs: 5
+      learning_rate: 2.0e-5
+      batch_size: 16
+      max_length: 64
+      weight_decay: 0.01
+      warmup_ratio: 0.1
+      class_weights: balanced           # inverse label frequency in each training fold
+      # Pass rule: pooled out-of-fold macro-F1 of the fine-tuned model at least min_f1_gain
+      # (above) higher than the news page's word list on the same headlines, AND higher than
+      # the word list in at least min_folds_better of the folds. FinBERT as-is (not fine-tuned)
+      # is reported for comparison only. If it passes, a final model trained on all headlines
+      # with the same settings goes to output_dir and the news page may switch to it.
+      min_folds_better: 4
+      output_dir: models/finbert_pk
+      # Result of run 1 (Colab, 2026-12-28; reports/news_finbert_finetune.md): not passed.
+      # Macro-F1 word list 0.581, FinBERT as-is 0.527, fine-tuned 0.623 (gain +0.042 < 0.05;
+      # better in 3 of 5 folds < 4). No model saved; the news page keeps the word list.
+      runs:
+        - {run: 1, labels: "460 (batch 1)", result: "not passed (gain +0.042, 3 of 5 folds)"}
 
 external:
   # Free sources for fundamentals, economy, world markets, weather and news tone (psx-download-external).
