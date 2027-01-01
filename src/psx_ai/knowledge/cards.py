@@ -13,6 +13,16 @@ import pandas as pd
 
 DIVIDEND_HISTORY = 8
 ANNOUNCEMENTS = 10
+# News on a card: articles naming the company in the last NEWS_DAYS days
+# (psx_ai.news.companies decides which articles name a company).
+NEWS_DAYS = 60
+NEWS_ITEMS = 5
+NEWS_SOURCE_NOTE = ("From the Dawn and Business Recorder business feeds. The sentiment is a simple word-list "
+                    "score of the headline and summary, not a trained model.")
+
+
+def news_line(a: dict) -> str:
+    return f"- {a['published']:%Y-%m-%d} ({a['source']}, sentiment {a['sentiment']}): {a['title']} ({a['link']})"
 
 
 def _ok(v) -> bool:
@@ -82,7 +92,10 @@ def _fin_fmt(metric: str, v) -> str:
 
 
 def render_card(symbol: str, as_of: date, company: dict | None, market: pd.Series | None,
-                prediction: pd.Series | None, actions: pd.DataFrame) -> str:
+                prediction: pd.Series | None, actions: pd.DataFrame,
+                news: list[dict] | None = None) -> str:
+    """`news`: articles naming the company, newest first, already limited to NEWS_DAYS.
+    None (no news data yet) leaves the news section out."""
     name = market["company_name"] if market is not None else symbol
     sector = market["sector"] if market is not None else "n/a"
     lines = [
@@ -168,6 +181,12 @@ def render_card(symbol: str, as_of: date, company: dict | None, market: pd.Serie
     else:
         lines.append("- No AI signal: the stock is not among the 150 most liquid PSX stocks today.")
     lines.append("")
+
+    if news is not None:
+        lines += [f"## Recent news about the company (last {NEWS_DAYS} days)", NEWS_SOURCE_NOTE, ""]
+        lines += [news_line(a) for a in news[:NEWS_ITEMS]] or [
+            f"- No article in the last {NEWS_DAYS} days names this company."]
+        lines.append("")
 
     if company and company.get("announcements"):
         lines += ["## Recent PSX announcements", ""]

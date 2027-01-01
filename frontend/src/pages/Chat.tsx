@@ -1,4 +1,4 @@
-import { Bot, Check, CheckCheck, Copy, Mic, Paperclip, Plus, SendHorizontal, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, Copy, Mic, Paperclip, Plus, SendHorizontal, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useChat } from "../api/hooks";
@@ -79,10 +79,9 @@ export function Chat() {
   return (
     <div className="chat-page">
       <header className="chat-head">
-        <span className="bot-avatar large"><Bot size={34} strokeWidth={1.6} /></span>
         <div className="chat-head-text">
-          <h1>AI Chatbot</h1>
-          <div>Your intelligent assistant for PSX market insights</div>
+          <h1>Nova</h1>
+          <div>AI assistant for PSX stocks, sectors and the market</div>
         </div>
         {messages.length > 0 && (
           <button className="btn-ghost" onClick={() => setMessages([])}><Plus size={15} /> New chat</button>
@@ -95,10 +94,7 @@ export function Chat() {
           {messages.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="turn user">
-                <div className="user-msg">
-                  <span>{m.text}</span>
-                  <span className="user-time">{clock(m.at)} <CheckCheck size={13} /></span>
-                </div>
+                <div className="user-msg" title={clock(m.at)}>{m.text}</div>
               </div>
             ) : (
               <BotMessage key={m.id} m={m} onRate={rate} onPick={send}
@@ -107,8 +103,7 @@ export function Chat() {
           )}
           {chat.isPending && (
             <div className="turn bot">
-              <span className="bot-avatar"><Bot size={22} strokeWidth={1.7} /></span>
-              <div className="bot-card thinking"><span /><span /><span /> Analyzing market data...</div>
+              <div className="thinking"><span /><span /><span /> Analyzing market data...</div>
             </div>
           )}
         </div>
@@ -165,18 +160,11 @@ function Composer({ value, onChange, onSend, busy }: {
 /** First message of an empty chat, with questions to start from. */
 function Welcome({ onPick }: { onPick: (q: string) => void }) {
   return (
-    <div className="turn bot">
-      <span className="bot-avatar"><Bot size={22} strokeWidth={1.7} /></span>
-      <div className="bot-body">
-        <div className="bot-card">
-          <div className="bot-text">
-            <p><b>Assalam o Alaikum! I am Nova, your AI assistant.</b></p>
-            <p>Ask me about PSX stocks, sectors and the market, in English or Roman Urdu. I answer from our own data and AI model.</p>
-          </div>
-        </div>
-        <div className="chat-suggestions">
-          {SUGGESTIONS.map((q) => <button key={q} onClick={() => onPick(q)}>{q}</button>)}
-        </div>
+    <div className="chat-welcome">
+      <h2>Assalam o Alaikum! I am Nova.</h2>
+      <p>Ask me about PSX stocks, sectors and the market, in English or Roman Urdu. I answer from our own data and AI model.</p>
+      <div className="chat-suggestions">
+        {SUGGESTIONS.map((q) => <button key={q} onClick={() => onPick(q)}>{q}</button>)}
       </div>
     </div>
   );
@@ -191,47 +179,76 @@ function BotMessage({ m, onRate, followups, onPick }: {
   };
   return (
     <div className="turn bot">
-      <span className="bot-avatar"><Bot size={22} strokeWidth={1.7} /></span>
-      <div className="bot-body">
-        <div className={`bot-card${m.error ? " error" : ""}`}>
-          <div className="bot-text">
-            <RichText text={m.text} />
-            {m.data?.blocks.map((b, i) => <ChatTableView key={i} table={b} />)}
-            {m.data?.disclaimer && <div className="chat-disclaimer">{m.data.disclaimer}</div>}
-          </div>
-          <div className="msg-meta">
-            <button onClick={copy} title="Copy">{copied ? <Check size={14} /> : <Copy size={14} />}</button>
-            <button className={m.feedback === "up" ? "on" : ""} onClick={() => onRate(m.id, "up")} title="Helpful"><ThumbsUp size={14} /></button>
-            <button className={m.feedback === "down" ? "on" : ""} onClick={() => onRate(m.id, "down")} title="Not helpful"><ThumbsDown size={14} /></button>
-            <span className="meta-text">{clock(m.at)}{m.data && <> · data {date(m.data.as_of)}</>}</span>
-          </div>
-        </div>
-        {followups && followups.length > 0 && (
-          <div className="chat-suggestions">
-            {followups.map((f) => <button key={f} onClick={() => onPick(f)}>{f}</button>)}
-          </div>
-        )}
+      <div className={`bot-text${m.error ? " error" : ""}`}>
+        <RichText text={m.text} />
+        {m.data?.blocks.map((b, i) => <ChatTableView key={i} table={b} />)}
+        {m.data?.disclaimer && <div className="chat-disclaimer">{m.data.disclaimer}</div>}
       </div>
+      <div className="msg-meta">
+        <button onClick={copy} title="Copy">{copied ? <Check size={14} /> : <Copy size={14} />}</button>
+        <button className={m.feedback === "up" ? "on" : ""} onClick={() => onRate(m.id, "up")} title="Helpful"><ThumbsUp size={14} /></button>
+        <button className={m.feedback === "down" ? "on" : ""} onClick={() => onRate(m.id, "down")} title="Not helpful"><ThumbsDown size={14} /></button>
+        <span className="meta-text">{clock(m.at)}{m.data && <> · data {date(m.data.as_of)}</>}</span>
+      </div>
+      {followups && followups.length > 0 && (
+        <div className="chat-suggestions">
+          {followups.map((f) => <button key={f} onClick={() => onPick(f)}>{f}</button>)}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Paragraphs, line breaks and **bold**; nothing else is interpreted. */
+/** A small, safe subset of Markdown: paragraphs, line breaks, "- " and "1. " lists, **bold**
+ * and [text](https://...) links. Nothing else is interpreted, and no HTML is rendered. */
 function RichText({ text }: { text: string }) {
+  return <>{text.split(/\n{2,}/).map((block, i) => <Block key={i} text={block} />)}</>;
+}
+
+function Block({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  let para: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flushPara = () => {
+    if (!para.length) return;
+    const lines = para;
+    out.push(<p key={out.length}>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}<Inline text={l} /></Fragment>)}</p>);
+    para = [];
+  };
+  const flushList = () => {
+    if (!list) return;
+    const items = list.items.map((l, j) => <li key={j}><Inline text={l} /></li>);
+    out.push(list.ordered ? <ol key={out.length}>{items}</ol> : <ul key={out.length}>{items}</ul>);
+    list = null;
+  };
+  for (const line of text.split("\n")) {
+    const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
+    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    const item = bullet ?? numbered;
+    if (item) {
+      flushPara();
+      if (list && list.ordered !== !bullet) flushList();
+      list ??= { ordered: !bullet, items: [] };
+      list.items.push(item[1]);
+    } else {
+      flushList();
+      para.push(line);
+    }
+  }
+  flushPara();
+  flushList();
+  return <>{out}</>;
+}
+
+function Inline({ text }: { text: string }) {
   return (
     <>
-      {text.split(/\n{2,}/).map((para, i) => (
-        <p key={i}>
-          {para.split("\n").map((line, j) => (
-            <Fragment key={j}>
-              {j > 0 && <br />}
-              {line.split(/(\*\*[^*]+\*\*)/).map((part, k) =>
-                part.startsWith("**") && part.endsWith("**") ? <b key={k}>{part.slice(2, -2)}</b> : part,
-              )}
-            </Fragment>
-          ))}
-        </p>
-      ))}
+      {text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/).map((part, k) => {
+        if (part.startsWith("**") && part.endsWith("**")) return <b key={k}>{part.slice(2, -2)}</b>;
+        const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part);
+        if (link) return <a key={k} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+        return part;
+      })}
     </>
   );
 }

@@ -17,6 +17,9 @@ import pandas as pd
 from psx_ai.api import stock_profile as sp
 from psx_ai.chat import llm, retrieval
 from psx_ai.data.indices import MAIN_INDICES
+from psx_ai.knowledge.cards import NEWS_DAYS
+
+NEWS_ITEMS = 3  # newest articles naming a company, shown under a one-company answer
 
 # Preferred local models, best first (see reports/llm_benchmark.md).
 LLM_MODELS = ["qwen2.5:7b", "gemma3:4b", "qwen2.5:3b"]
@@ -481,6 +484,9 @@ class Assistant:
                 reason = self._reason(m, urdu)
                 if reason:
                     line += f"\n\n{_t(urdu, 'Technicals', 'Technicals')}: {reason}."
+                news = self._news(sym, urdu, as_of)
+                if news:
+                    line += f"\n\n{news}"
             paragraphs.append(line)
 
         columns = [
@@ -496,6 +502,16 @@ class Assistant:
         table = {"type": "table", "title": _t(urdu, "Summary", "Khulasa"), "columns": columns, "rows": rows}
         follow = [_t(urdu, f"What does {symbols[0]} do?", f"{symbols[0]} kya karti hai?")] + self._followups(urdu)
         return self._reply("\n\n".join(paragraphs), [table], as_of, "data", follow, disclaimer=True)
+
+    def _news(self, sym: str, urdu: bool, as_of, n: int = NEWS_ITEMS) -> str | None:
+        """Newest articles naming the company, as a list with links (None when there are none)."""
+        since = pd.Timestamp(as_of, tz="UTC") - pd.Timedelta(days=NEWS_DAYS)
+        articles = [a for a in self.store.company_news.get(sym, []) if a["published"] >= since][:n]
+        if not articles:
+            return None
+        head = _t(urdu, "**Recent news**", "**Haal ki khabrein**")
+        lines = [f"- {a['published']:%d %b}, {a['source']}: [{a['title']}]({a['link']})" for a in articles]
+        return "\n".join([head, *lines])
 
     def _profile(self, sym: str, urdu: bool, as_of) -> dict | None:
         company = self.store.companies.get(sym)

@@ -5,7 +5,8 @@
 2. Parse it:
        data/processed/knowledge/companies/<SYMBOL>.json
 3. Write one Markdown knowledge card per company, combining the PSX profile with our own
-   market data, dividend history and AI signals (what the chat bot will retrieve):
+   market data, dividend history, AI signals and recent news naming the company (what the
+   chat bot will retrieve):
        data/processed/knowledge/cards/<SYMBOL>.md
        data/processed/knowledge/index.json
 
@@ -28,9 +29,10 @@ import pandas as pd
 import requests
 
 from psx_ai.config import data_path, load_config
-from psx_ai.knowledge.cards import render_card
+from psx_ai.knowledge.cards import NEWS_DAYS, render_card
 from psx_ai.knowledge.psx_company import parse_company_page
 from psx_ai.logging_utils import get_logger
+from psx_ai.news.companies import match_company_news, names_for_matching
 
 log = get_logger(__name__)
 
@@ -113,12 +115,23 @@ def write_cards(symbols: list[str]) -> int:
     as_of = store.eod["date"].max().date()
     kdir = knowledge_dir()
 
-    index = []
+    companies = {}
     for sym in symbols:
         company_file = kdir / "companies" / f"{sym}.json"
-        company = json.loads(company_file.read_text(encoding="utf-8")) if company_file.exists() else None
+        if company_file.exists():
+            companies[sym] = json.loads(company_file.read_text(encoding="utf-8"))
+    news = store.news
+    by_company = match_company_news(news, names_for_matching(store.snapshot, companies))
+    end = pd.Timestamp(as_of, tz="UTC") + pd.Timedelta(days=1)
+    news_since = end - pd.Timedelta(days=NEWS_DAYS + 1)
+    has_news = len(news) > 0
+
+    index = []
+    for sym in symbols:
+        company = companies.get(sym)
         if sym not in snapshot.index and company is None:
             continue
+        own = [a for a in by_company.get(sym, []) if news_since <= a["published"] < end]
         card = render_card(
             symbol=sym,
             as_of=as_of,
@@ -126,6 +139,7 @@ def write_cards(symbols: list[str]) -> int:
             market=snapshot.loc[sym] if sym in snapshot.index else None,
             prediction=preds.loc[sym] if sym in preds.index else None,
             actions=actions[actions["symbol"] == sym],
+            news=own if has_news else None,
         )
         (kdir / "cards" / f"{sym}.md").write_text(card, encoding="utf-8")
         row = snapshot.loc[sym] if sym in snapshot.index else None

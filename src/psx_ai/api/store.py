@@ -161,6 +161,17 @@ class DataStore:
         return self._derived("sectors", (snap, companies, eod), build)
 
     @property
+    def company_news(self) -> dict[str, list[dict]]:
+        """symbol -> news articles naming that company, newest first (psx_ai.news.companies)."""
+        news, companies, snap = self.news, self.companies, self.snapshot
+
+        def build():
+            from psx_ai.news.companies import match_company_news, names_for_matching
+            return match_company_news(news, names_for_matching(snap, companies))
+
+        return self._derived("company_news", (news, companies, snap), build)
+
+    @property
     def actions(self) -> pd.DataFrame:
         """Detected corporate actions (empty until psx-build-dataset has run)."""
         try:

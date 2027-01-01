@@ -28,6 +28,8 @@ Rules:
    to buy or sell, summarise the facts and the AI signal, then remind the user that this is
    not investment advice.
 6. Keep answers short: at most about 120 words.
+7. When you mention news, give its date and source (Dawn or Business Recorder) as written in
+   the CONTEXT. A news sentiment is a simple word-list score, not a verdict on the company.
 """
 
 

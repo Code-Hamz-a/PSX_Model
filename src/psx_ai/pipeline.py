@@ -83,8 +83,9 @@ def run_daily(retrain: bool = False) -> None:
             knowledge.download_pages(symbols(), load_config("data")["psx"]["company_max_age_days"]),
             knowledge.parse_pages(symbols()),
         )))
-    steps.append(("knowledge cards", lambda: knowledge.write_cards(symbols())))
+    # News first: the knowledge cards list each company's recent news.
     steps.append(("news", _update_news))
+    steps.append(("knowledge cards", lambda: knowledge.write_cards(symbols())))
     steps.append(("live check", _live_check))
 
     for name, step in steps:
