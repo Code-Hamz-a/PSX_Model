@@ -10,6 +10,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import pandas as pd
 
@@ -24,9 +25,13 @@ log = get_logger(__name__)
 FEATURES_FILE = "features.parquet"
 
 
-def build_features() -> pd.DataFrame:
+def build_features(processed: Path | None = None) -> pd.DataFrame:
+    """Read eod_equities and symbols from ``processed`` and write the features file there.
+
+    ``processed`` defaults to data/processed (the live files).
+    """
     cfg = load_config("model")
-    processed = data_path("processed")
+    processed = processed or data_path("processed")
     eq = pd.read_parquet(processed / "eod_equities.parquet")
     symbols = pd.read_parquet(processed / "symbols.parquet")
 

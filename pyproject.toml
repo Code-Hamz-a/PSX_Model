@@ -30,6 +30,7 @@ nlp = ["torch", "transformers>=4.40"]
 
 [project.scripts]
 psx-download = "psx_ai.data.download:main"
+psx-ksestocks = "psx_ai.data.ksestocks:main"
 psx-build-dataset = "psx_ai.data.build_dataset:main"
 psx-build-features = "psx_ai.features.build:main"
 psx-train = "psx_ai.models.train:main"

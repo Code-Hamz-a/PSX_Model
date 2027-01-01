@@ -75,16 +75,22 @@ def detect_corporate_actions(eq: pd.DataFrame) -> pd.DataFrame:
     )
     spans_missing = eq["prev_date"].notna() & (n_gaps > 0)
 
-    eq["adj_ratio"] = ratio.where(gap)
+    # Rows a data source marks as not a market move (psx_ai.data.history: price-limit breaches
+    # where the limit is unclear). PSX's own files never set it.
+    forced = (eq["forced_suspicious"].fillna(False).astype(bool) if "forced_suspicious" in eq
+              else pd.Series(False, index=eq.index))
+
+    eq["adj_ratio"] = ratio.where(gap & ~forced)
     eq["adj_event"] = np.select(
         [
+            forced,
             ~gap | ratio.isna(),
             spans_missing,
             _is_consolidation(ratio),
             (ratio < MIN_FACTOR) | (ratio > MAX_FACTOR),
             has_marker,
         ],
-        ["", "missing_session", "consolidation", "suspicious", "marked"],
+        ["suspicious", "", "missing_session", "consolidation", "suspicious", "marked"],
         default="unmarked",
     )
     return eq.drop(columns=["prev_date"])

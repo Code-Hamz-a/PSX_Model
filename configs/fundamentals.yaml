@@ -239,6 +239,7 @@ experiment:
     - {test: L, features: "LSTM (Colab) with Test B3's 23 fundamental ranks + 3 coverage flags (lstm_fundamental)", result: "not passed on 5, 20 (AUC -0.0051 / -0.0097, 3 of 9 years each; CAGR higher but drawdown 5.9 / 12.4 points worse)"}
     - {test: C2, features: "6 announcement text-score features, text model trained on market reaction labels (announcement_text)", result: "not passed on all six horizons (AUC lower on all; h1 -0.0010, worst h252 -0.0121; words added nothing over event type)"}
     - {test: AB3, features: "50/50 blend of Test A and Test B3 out-of-sample predictions (blend; nothing retrained)", result: "not passed on all six horizons (AUC gain below 0.005 on all; h1 +0.0017 in 9 of 9 years and h5 +0.0016 in 7 of 9 with better backtest, but both too small; h63/h126 lower)"}
+    - {test: H, features: "same 43 features and LightGBM settings as live, trained from 2003 instead of 2014 (ksestocks 2003-2013; history)", result: "passed on 5, 126, 252 (h5 +0.0053 in 8 of 9 years, CAGR 26.1->35.2%, drawdown -48.3->-29.2%; h126 +0.0360 8/9; h252 +0.0435 8/8); not passed on 1 (+0.0011, 5/9), 20 (+0.0064 but 5/9), 63 (+0.0175 8/9 but CAGR 26.4->21.3%)"}
 
 # Phase 8 (live), decided 2026-11-11: no feature group passed the gate (tries above), so the
 # live model is unchanged (LightGBM + dl_lstm on price, volume and market features). None of

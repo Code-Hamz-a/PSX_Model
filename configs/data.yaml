@@ -24,6 +24,54 @@ psx:
   # Re-download a company page only if the saved copy is older than this.
   company_max_age_days: 7
 
+ksestocks:
+  # 2003-2013 daily market summaries from ksestocks.com, before PSX's own files start
+  # (psx_ai.data.ksestocks). The site republishes PSX data: on 2015-06-01 the close and volume
+  # of all 332 symbols shared with our PSX files were equal. robots.txt allows all paths; no
+  # terms page. The data is PSX's, so a public or commercial product needs a PSX data licence.
+  # Data starts in January 2003 (2002-12-02 and earlier: "No data available").
+  url: "https://www.ksestocks.com/MarketSummary"
+  start_date: "2003-01-01"
+  end_date: "2013-12-31"
+  request_delay_seconds: 3.0
+  timeout_seconds: 30
+  max_retries: 3
+  user_agent: "Mozilla/5.0 (research data download)"
+  # Try 12 (Test H, psx_ai.data.history): rules for joining 2003-2013 to the PSX files, fixed on
+  # 2027-01-01 before any model result. The joined data goes to data/processed/history/, so the
+  # live files are not touched. Checks before fixing them: the 2013-12-31 close equals PSX's LDCP
+  # on 2014-01-01 for 340 of 341 shared symbols; close - change equals the previous close on
+  # 99.91% of rows; 88 of 532 shared symbols have different names, all abbreviations.
+  history:
+    # LDCP = close - change. Found after the first build (no model run yet): ksestocks' change
+    # is against the actual previous close, so ex-dates are NOT in it (46 events in 11 years;
+    # drops below -20% 8x as common as in PSX's files). Rule added 2027-01-01, before any result:
+    # KSE's daily lower limit was 5% or Re 1, whichever is higher (the data shows the wall at
+    # -5% and -Re 1.00 in every quarter except mid-2008 to mid-2009). A drop beyond the limit
+    # cannot be trading, so it is an unrecorded corporate action: LDCP is estimated as
+    # close / (1 + that day's median move of the other stocks) and adjusted like PSX's own
+    # ex-dates. Within price_limit_unclear (limits changed, price floor) such a drop is marked
+    # suspicious instead (labels whose window contains it are left out). Payouts smaller than
+    # the limit stay unadjusted: a known gap.
+    price_limit:
+      down_pct: 5.0
+      min_rupees: 1.0
+      # Rounding slack before a drop counts as beyond the limit.
+      tolerance_pct: 0.25
+      tolerance_rupees: 0.05
+    price_limit_unclear: ["2008-06-01", "2009-06-30"]
+    # Close outside [low, high] with change 0 is a stale close: prices blanked, row kept.
+    # A zero open, high or low is blanked (the same rule as PSX's own files).
+    # A day with fewer rows than this is an incomplete page and dropped as a missing session...
+    min_rows_per_day: 50
+    # ...except during the KSE price floor (27 Aug - 15 Dec 2008), when few stocks traded.
+    floor_period: ["2008-08-27", "2008-12-15"]
+    # Sector: from the symbol's latest PSX code; for symbols only in 2003-2013 by sector name
+    # (configs/sectors.yaml, case and punctuation ignored), plus these names. "Unknown Sector"
+    # stays unknown.
+    sector_aliases:
+      "PAPER & BOARD": "0822"
+
 news:
   # Free RSS feeds (headline, summary and link only; articles stay on the publisher's site).
   feeds:
