@@ -111,6 +111,8 @@ export interface Prediction {
   exp_hit: number | null;
   target: number | null;
   volume: number | null;
+  health: HealthStatus;
+  health_year: number | null;
 }
 
 export interface PredictionList {
@@ -161,6 +163,7 @@ export interface CompanyHealth {
   measures: HealthMeasure[];
   history: Array<Record<string, number | boolean | null>>;
   years_available: number[];
+  overall: HealthStatus;
   source: string;
 }
 

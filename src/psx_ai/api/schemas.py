@@ -184,6 +184,10 @@ class Prediction(BaseModel):
     exp_hit: float | None = None
     target: float | None = None
     volume: int | None = None
+    # Company health badge from SBP data (Strong / Average / Weak; not a prediction) and its
+    # fiscal year. None for companies without recent SBP data.
+    health: str | None = None
+    health_year: int | None = None
 
 
 class PredictionList(BaseModel):
@@ -384,6 +388,7 @@ class CompanyHealth(BaseModel):
     measures: list[HealthMeasure]
     history: list[dict]
     years_available: list[int]
+    overall: str | None = None  # one badge: Strong / Average / Weak, None if not rated
     source: str
 
 

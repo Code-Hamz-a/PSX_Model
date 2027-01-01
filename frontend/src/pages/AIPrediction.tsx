@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useIndexChart, useIndices, usePredictions } from "../api/hooks";
 import type { IndexHistory, Prediction } from "../api/types";
 import { AreaChart } from "../components/charts";
+import { HealthBadge } from "../components/HealthBadge";
 import { Async, Card, Change } from "../components/ui";
 import { date, labelClass, pct, price } from "../lib/format";
 import { ScoreRing } from "./Recommendations";
@@ -149,7 +150,9 @@ function StockTable({ items }: { items: Prediction[] }) {
           <thead>
             <tr>
               <th>Stock</th><th>Sector</th><th className="num">Current Price</th><th className="num">Hist. Return</th>
-              <th className="num">Target</th><th>AI Score</th><th>AI Signal</th><th>Action</th>
+              <th className="num">Target</th><th>AI Score</th><th>AI Signal</th>
+              <th title="From State Bank financial data, compared with the same sector. Not part of the AI signal.">Company Health</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -162,6 +165,7 @@ function StockTable({ items }: { items: Prediction[] }) {
                 <td className="num">{r.target != null ? price(r.target) : "–"}</td>
                 <td><ScoreRing score={r.score} /></td>
                 <td><span className={`label-pill ${labelClass(r.label)}`}>{r.label ?? r.signal}</span></td>
+                <td><HealthBadge s={r.health} symbol={r.symbol} year={r.health_year} /></td>
                 <td><Link className="btn-view" to={`/stocks/${r.symbol}`}>View</Link></td>
               </tr>
             ))}

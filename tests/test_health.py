@@ -94,3 +94,46 @@ def test_bank_measures():
     assert m["npl"] == pytest.approx(0.05) and m["coverage"] == pytest.approx(0.9)
     assert m["capital"] == pytest.approx(0.08) and m["adr"] == pytest.approx(0.5)
     assert m["profit_growth"] == pytest.approx(0.2)
+
+
+def _groups(*statuses):
+    return [{"group": f"g{i}", "status": s} for i, s in enumerate(statuses)]
+
+
+def test_overall_badge_averages_groups_and_needs_enough_recent_data():
+    end, today = pd.Timestamp("2025-06-30"), pd.Timestamp("2026-01-15")
+    assert health.overall_status(_groups("Strong", "Strong", "Average"), end, today, CFG) == "Strong"
+    assert health.overall_status(_groups("Weak", "Weak", "Average", None), end, today, CFG) == "Weak"
+    assert health.overall_status(_groups("Strong", "Weak", "Average"), end, today, CFG) == "Average"
+    # Too few rated groups, or a fiscal year that ended too long ago: not rated.
+    assert health.overall_status(_groups("Strong", "Strong", None), end, today, CFG) is None
+    assert health.overall_status(_groups("Strong", "Strong", "Strong"), end, pd.Timestamp("2027-06-30"), CFG) is None
+
+
+def test_health_badges_one_row_per_company():
+    weak = {"pat": -5.0, "cfo": -10.0, "current_assets": 50.0, "noncurrent_liab": 400.0}
+    items = _items([{"symbol": s, "year": 2024, "pat": p} for s, p in [("A", 40.0), ("B", 20.0), ("D", 25.0),
+                                                                          ("E", 30.0)]]
+                   + [{"symbol": "C", "year": 2024, **weak}])
+    ranked = health.peer_ranks(health.company_measures(items, 0.4), pd.Series(dtype=str), SPECS, CFG["min_peers"])
+    badges = health.health_badges(ranked, SPECS, CFG, "company", pd.Timestamp("2025-01-01"))
+    assert sorted(badges.index) == ["A", "B", "C", "D", "E"]
+    assert set(badges["health_year"]) == {2024}
+    assert badges.loc["C", "health"] == "Weak"  # loss, debt > assets, low liquidity, cash outflow
+
+
+def test_filter_badge_is_point_in_time():
+    from psx_ai.evaluation.health_filter_experiment import point_in_time
+
+    badges = pd.DataFrame([
+        {"symbol": "A", "year": 2020, "period_end": pd.Timestamp("2020-06-30"), "health": "Weak", "kind": "company"},
+        {"symbol": "B", "year": 2020, "period_end": pd.Timestamp("2020-12-31"), "health": "Strong", "kind": "company"},
+        {"symbol": "A", "year": 2021, "period_end": pd.Timestamp("2021-06-30"), "health": "Strong", "kind": "company"},
+        {"symbol": "B", "year": 2021, "period_end": pd.Timestamp("2021-12-31"), "health": "Weak", "kind": "company"},
+    ])
+    rows = pd.DataFrame({"date": pd.to_datetime(["2021-05-01", "2021-06-15", "2022-06-15", "2023-12-01"]),
+                         "symbol": ["A", "A", "A", "A"]}, index=[10, 11, 12, 13])
+    got = point_in_time(rows, badges, 150, 550)
+    # 2020's badges only after the year's last year end (2020-12-31) + 150 days = 2021-05-30;
+    # 2021's from 2022-05-30; none once A's latest year end is more than 550 days old.
+    assert got.isna().loc[10] and got.loc[11] == "Weak" and got.loc[12] == "Strong" and pd.isna(got.loc[13])

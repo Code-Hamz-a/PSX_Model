@@ -208,6 +208,19 @@ class DataStore:
         return self._derived(f"health_{kind}", (items, self.symbols), build), specs, cfg
 
     @property
+    def health_badges(self) -> pd.DataFrame:
+        """Overall health badge and fiscal year per symbol (banks first, as on the health page)."""
+        tables = {kind: self.health_table(kind) for kind in ("bank", "company")}
+        as_of = self.eod["date"].max()
+
+        def build():
+            parts = [health.health_badges(*t, kind, as_of) for kind, t in tables.items() if t is not None]
+            out = pd.concat(parts) if parts else pd.DataFrame(columns=["health", "health_year"])
+            return out[~out.index.duplicated(keep="first")]
+
+        return self._derived("health_badges", (*(t[0] for t in tables.values() if t is not None), self.eod), build)
+
+    @property
     def live_track_record(self) -> dict | None:
         """Live track record and data freshness (None until psx-live-check or psx-daily has run)."""
         try:

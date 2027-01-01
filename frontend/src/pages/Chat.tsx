@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useChat } from "../api/hooks";
 import type { ChatResponse, ChatTable } from "../api/types";
+import { HealthBadge } from "../components/HealthBadge";
 import { Change } from "../components/ui";
 import { date, labelClass, price, signed } from "../lib/format";
 import { useStoredState } from "../lib/storage";
@@ -291,6 +292,7 @@ function cell(kind: string, v: string | number | null | undefined): ReactNode {
     case "signal": return <span className={`label-pill ${labelClass(String(v))}`}>{String(v)}</span>;
     case "int": return Number(v).toLocaleString();
     case "ratio": return Number(v).toFixed(1);
+    case "health": return <HealthBadge s={String(v)} />;
     default: return String(v);
   }
 }

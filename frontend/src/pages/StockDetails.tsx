@@ -1,7 +1,8 @@
 import { ArrowLeft, BadgeCheck, ExternalLink, Star } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { useStock, useStockProfile } from "../api/hooks";
+import { useCompanyHealth, useStock, useStockProfile } from "../api/hooks";
+import { HealthBadge } from "../components/HealthBadge";
 import type { CompanyInfo, Signal, StockDetail, StockProfile } from "../api/types";
 import { Async, Card, Change, ProbabilityGauge, SignalBadge } from "../components/ui";
 import { RangeBar, StockChart } from "../components/widgets";
@@ -113,6 +114,7 @@ function AiCard({ s, p }: { s: StockDetail; p?: StockProfile }) {
               <ModelBreakdown sig={sig} />
             </div>
           </div>
+          <HealthRow symbol={s.symbol} />
           {p && <div className="mt"><RiskBlock p={p} /></div>}
           {p && p.reasoning.length > 0 && (
             <div className="callout mt">
@@ -124,6 +126,19 @@ function AiCard({ s, p }: { s: StockDetail; p?: StockProfile }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** Company health next to the AI signal: two separate views, the AI does not use it. */
+function HealthRow({ symbol }: { symbol: string }) {
+  const h = useCompanyHealth(symbol);
+  if (!h.data) return null;
+  return (
+    <div className="mt" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <span className="small muted">Company health</span>
+      <HealthBadge s={h.data.overall} symbol={symbol} year={h.data.fiscal_year} />
+      <span className="small muted">FY{h.data.fiscal_year}, State Bank data vs sector peers. Not part of the AI signal.</span>
+    </div>
   );
 }
 

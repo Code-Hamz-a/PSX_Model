@@ -241,6 +241,7 @@ experiment:
     - {test: AB3, features: "50/50 blend of Test A and Test B3 out-of-sample predictions (blend; nothing retrained)", result: "not passed on all six horizons (AUC gain below 0.005 on all; h1 +0.0017 in 9 of 9 years and h5 +0.0016 in 7 of 9 with better backtest, but both too small; h63/h126 lower)"}
     - {test: H, features: "same 43 features and LightGBM settings as live, trained from 2003 instead of 2014 (ksestocks 2003-2013; history)", result: "passed on 5, 126, 252 (h5 +0.0053 in 8 of 9 years, CAGR 26.1->35.2%, drawdown -48.3->-29.2%; h126 +0.0360 8/9; h252 +0.0435 8/8); not passed on 1 (+0.0011, 5/9), 20 (+0.0064 but 5/9), 63 (+0.0175 8/9 but CAGR 26.4->21.3%)"}
     - {test: HB3, features: "Test H (trained from 2003) + Test B3's 23 fundamental ranks; baseline H, and also A on 1, 20, 63 (history_fundamental)", result: "not passed on all six horizons (h1 +0.0012 vs H, 6 of 9 years, +0.0023 vs A, 5 of 9; lower on 5, 20, 63, 126, 252, worst h126 -0.0487)"}
+    - {test: F, features: "live LightGBM ranking with Weak company-health stocks moved to the bottom (point-in-time SBP badge; health_filter)", result: "not passed on all six horizons (AUC gain h1 -0.0081, h5 -0.0082, h20 -0.0057, h63 +0.0004, h126 -0.0013, h252 +0.0034; Weak stocks beat the median 42-47% of the time vs 51% for others, but the model already ranks most of that)"}
 
 # Phase 8 (live), decided 2026-11-11: no feature group passed the gate (tries above), so the
 # live model is unchanged (LightGBM + dl_lstm on price, volume and market features). None of
@@ -263,6 +264,15 @@ health:
   # real growth or a change in what SBP reports (e.g. group vs company-only figures).
   basis_change: 0.4
   history_years: 8
+  # Overall badge (AI Predictions, stock page, chat), added 2027-01-02: the average of the group
+  # statuses (Strong 2, Average 1, Weak 0), with the same cut-offs as a group. Needs at least
+  # min_groups rated groups, and the latest fiscal year must have ended within max_age_days
+  # (an older year says little about the company today).
+  overall:
+    min_groups: 3
+    strong_points: 1.5
+    weak_points: 0.75
+    max_age_days: 550
   companies:   # SBP non-financial companies; direction: higher or lower is better
     roe:            {label: "Return on equity", group: Profitability, better: higher, guard_below: 0}
     net_margin:     {label: "Net profit margin", group: Profitability, better: higher, guard_below: 0}
@@ -339,3 +349,19 @@ history_fundamental:
   horizons: [1, 5, 20, 63, 126, 252]
   also_against_A: [1, 20, 63]
 
+# Try 14 (Test F), declared on 2027-01-02 before it was run, on the user's "health badge bana do
+# phir try 14 chala do": does avoiding companies with a Weak health badge improve the live model?
+# Baseline = the live LightGBM of each horizon (Test H on 5, 126, 252; Test A on 1, 20, 63), using
+# try 12's saved out-of-sample predictions (history_oos_h{h}.parquet), so nothing is retrained.
+# Test F = the same ranking, but on each day stocks whose health badge is Weak are moved below all
+# others (their order kept; as a probability: Weak prob / 2, others 0.5 + prob / 2, fixed before
+# any result after prob - 1 failed the log-loss range check). The badge uses the dashboard rules (health.overall), but
+# point in time: SBP year Y's badges are used only from the last fiscal year end in that SBP year
+# + usable_after_days (every company's results are out by then, so the peer ranks use no later
+# data), and, as on the dashboard, not after health.overall.max_age_days from the company's own
+# year end. Stocks without a badge are not moved. Gate: experiment.gate per horizon, F against
+# the baseline. A pass would only make the filter a live candidate; the user decides.
+health_filter:
+  test: F
+  baseline: {1: A, 5: H, 20: A, 63: A, 126: H, 252: H}
+  usable_after_days: 150

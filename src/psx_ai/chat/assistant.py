@@ -224,11 +224,13 @@ class Assistant:
             p = p[p["sector"] == sector]
         p = p[p[f"signal_{h}"] == signal].sort_values(f"score_{h}", ascending=(signal == "SELL")).head(n)
         snap = self.store.snapshot.set_index("symbol")
+        badges = self.store.health_badges
 
         rows = []
         for _, r in p.iterrows():
             m = snap.loc[r["symbol"]] if r["symbol"] in snap.index else None
             rows.append({
+                "health": self._badge(badges, r["symbol"]),
                 "symbol": r["symbol"], "company": r["company_name"], "price": _num(r["close"]),
                 "change": None if m is None else _num(m["change_pct"]),
                 "score": _num(r[f"score_{h}"]), "reason": self._reason(m, urdu),
@@ -278,12 +280,20 @@ class Assistant:
                 {"key": "score", "label": "AI Score", "kind": "score"},
                 {"key": "reason", "label": "Reason", "kind": "text"},
                 {"key": "signal", "label": "Signal", "kind": "signal"},
+                {"key": "health", "label": "Company health", "kind": "health"},
             ],
             "rows": rows,
         }
         follow = [_t(urdu, f"Tell me more about {rows[0]['symbol']}", f"{rows[0]['symbol']} ke bare mein batao")]
         follow += self._followups(urdu, exclude="buy" if signal == "BUY" else "sell")
         return self._reply(note + reply, [table], as_of, "data", follow, disclaimer=True)
+
+    @staticmethod
+    def _badge(badges: pd.DataFrame, sym: str) -> str | None:
+        """Company health badge (SBP data, not a prediction); None when not rated."""
+        if sym not in badges.index or pd.isna(badges.loc[sym, "health"]):
+            return None
+        return str(badges.loc[sym, "health"])
 
     def _reason(self, m: pd.Series | None, urdu: bool) -> str:
         if m is None:
@@ -452,6 +462,7 @@ class Assistant:
         snap = self.store.snapshot.set_index("symbol")
         preds = self.store.predictions.set_index("symbol")
         companies = self.store.companies
+        badges = self.store.health_badges
         horizons = [h for h in self._horizons() if h in (5, 20)] or self._horizons()[:2]
 
         paragraphs, rows = [], []
@@ -464,6 +475,7 @@ class Assistant:
                    "change": _num(m["change_pct"]), "ret_1m": _num(m["ret_1m"]), "ret_1y": _num(m["ret_1y"]), "pe": pe}
             for h in horizons:
                 row[f"signal_{h}"] = None if p is None else _str(p.get(f"label_{h}", p.get(f"signal_{h}")))
+            row["health"] = self._badge(badges, sym)
             rows.append(row)
 
             line = _t(
@@ -480,6 +492,15 @@ class Assistant:
                 parts = [f"{HORIZON_NAMES[h][1 if urdu else 0]}: {p.get(f'label_{h}')} (score {p.get(f'score_{h}'):.0f}/100)"
                          for h in horizons if pd.notna(p.get(f"score_{h}"))]
                 line += " " + _t(urdu, "AI view, ", "AI rai, ") + "; ".join(parts) + "."
+            if row["health"]:
+                year = int(badges.loc[sym, "health_year"])
+                line += " " + _t(
+                    urdu,
+                    f"Company health (State Bank data, FY{year}, vs sector peers): {row['health']}. "
+                    "This describes the company; it is not part of the AI signal.",
+                    f"Company health (State Bank data, FY{year}, sector ki companies ke muqable mein): {row['health']}. "
+                    "Ye company ki haalat batata hai, AI signal ka hissa nahi.",
+                )
             if len(symbols) == 1:
                 reason = self._reason(m, urdu)
                 if reason:
@@ -498,7 +519,7 @@ class Assistant:
             {"key": "ret_1y", "label": "1Y", "kind": "pct"},
             {"key": "pe", "label": "P/E", "kind": "ratio"},
         ] + [{"key": f"signal_{h}", "label": f"AI ({'1W' if h == 5 else '1M' if h == 20 else f'{h}D'})", "kind": "signal"}
-             for h in horizons]
+             for h in horizons] + [{"key": "health", "label": "Company health", "kind": "health"}]
         table = {"type": "table", "title": _t(urdu, "Summary", "Khulasa"), "columns": columns, "rows": rows}
         follow = [_t(urdu, f"What does {symbols[0]} do?", f"{symbols[0]} kya karti hai?")] + self._followups(urdu)
         return self._reply("\n\n".join(paragraphs), [table], as_of, "data", follow, disclaimer=True)

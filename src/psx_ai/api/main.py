@@ -233,6 +233,14 @@ def stock_history(
     ]
 
 
+def _badge(badges: pd.DataFrame, symbol: str) -> dict:
+    """Company health badge (SBP data, not a prediction) shown next to the AI signal."""
+    if symbol not in badges.index:
+        return {"health": None, "health_year": None}
+    b = badges.loc[symbol]
+    return {"health": b["health"] if pd.notna(b["health"]) else None, "health_year": int(b["health_year"])}
+
+
 @app.get("/api/predictions", response_model=schemas.PredictionList)
 def predictions(
     horizon: int = 5,
@@ -252,6 +260,7 @@ def predictions(
     all_preds = store.predictions
     changes = store.snapshot.set_index("symbol")["change_pct"]
     volumes = store.snapshot.set_index("symbol")["volume"]
+    badges = store.health_badges
     return schemas.PredictionList(
         as_of=all_preds["date"].max().date(),
         horizon=horizon,
@@ -272,6 +281,7 @@ def predictions(
                 exp_return=_num(r.get(f"exp_return_{horizon}")), exp_hit=_num(r.get(f"exp_hit_{horizon}")),
                 target=_num(r.get(f"target_{horizon}")),
                 volume=int(volumes[r["symbol"]]) if r["symbol"] in volumes.index and pd.notna(volumes[r["symbol"]]) else None,
+                **_badge(badges, r["symbol"]),
             )
             for _, r in p.iterrows()
         ],
@@ -543,7 +553,7 @@ def stock_health(symbol: str, store: DataStore = Depends(get_store)):
         if table is None:
             continue
         ranked, specs, cfg = table
-        result = company_health_lib.company_health(sym, ranked, specs, cfg, kind)
+        result = company_health_lib.company_health(sym, ranked, specs, cfg, kind, store.eod["date"].max())
         if result:
             return schemas.CompanyHealth(**result, source=HEALTH_SOURCES[kind])
     raise HTTPException(404, f"No State Bank financial data for {sym}")

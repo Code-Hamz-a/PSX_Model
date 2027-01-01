@@ -110,7 +110,31 @@ def _f(v) -> float | None:
     return None if v is None or pd.isna(v) else float(v)
 
 
-def company_health(symbol: str, ranked: pd.DataFrame, specs: dict, cfg: dict, kind: str) -> dict | None:
+def overall_status(group_status: list[dict], period_end, as_of, cfg: dict) -> str | None:
+    """One badge for the company: the average of its group statuses (configs/fundamentals.yaml
+    health.overall). None with too few rated groups or when the latest year is too old."""
+    rule = cfg["overall"]
+    pts = [POINTS[g["status"]] for g in group_status if g["status"]]
+    if len(pts) < rule["min_groups"]:
+        return None
+    if as_of is not None and (pd.Timestamp(as_of) - pd.Timestamp(period_end)).days > rule["max_age_days"]:
+        return None
+    avg = sum(pts) / len(pts)
+    return "Strong" if avg >= rule["strong_points"] else "Weak" if avg < rule["weak_points"] else "Average"
+
+
+def health_badges(ranked: pd.DataFrame, specs: dict, cfg: dict, kind: str, as_of) -> pd.DataFrame:
+    """Overall badge and fiscal year of every company in ``ranked`` (index: symbol)."""
+    rows = []
+    for symbol, part in ranked.groupby("symbol", sort=False):
+        h = company_health(symbol, part, specs, cfg, kind, as_of)
+        if h:
+            rows.append({"symbol": symbol, "health": h["overall"], "health_year": h["fiscal_year"]})
+    return pd.DataFrame(rows, columns=["symbol", "health", "health_year"]).set_index("symbol")
+
+
+def company_health(symbol: str, ranked: pd.DataFrame, specs: dict, cfg: dict, kind: str,
+                   as_of=None) -> dict | None:
     rows = ranked[ranked["symbol"] == symbol].sort_values("year")
     if rows.empty:
         return None
@@ -144,5 +168,6 @@ def company_health(symbol: str, ranked: pd.DataFrame, specs: dict, cfg: dict, ki
         "symbol": symbol, "kind": kind, "sector": latest["sector"],
         "fiscal_year": int(latest["year"]), "period_end": str(pd.Timestamp(latest["period_end"]).date()),
         "groups": group_status, "measures": measures, "history": history,
+        "overall": overall_status(group_status, latest["period_end"], as_of, cfg),
         "years_available": [int(y) for y in rows["year"]],
     }
