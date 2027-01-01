@@ -37,13 +37,17 @@ MODELS_DIR = PROJECT_ROOT / "models"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 
 
-def train_horizon(df: pd.DataFrame, h: int, cfg: dict) -> dict:
+def train_horizon(df: pd.DataFrame, h: int, cfg: dict, hist: pd.DataFrame | None = None) -> dict:
+    """With ``hist`` (the 2003+ history file), the model trains on it; folds, test rows and
+    today's predictions still use ``df``, the live features (as in Try 12)."""
     label = f"label_{h}"
     wf, lgb_params, bt_cfg = cfg["walk_forward"], cfg["lightgbm"], cfg["backtest"]
     gap = max(wf["embargo"], h + cfg["label"]["entry_delay"])
+    source = df if hist is None else hist
 
-    log.info("[h=%d] walk-forward from %d, gap %d sessions", h, wf["first_test_year"], gap)
-    preds, folds = run_walk_forward(df, h, wf["first_test_year"], gap, lgb_params)
+    log.info("[h=%d] walk-forward from %d, gap %d sessions, training data from %s", h,
+             wf["first_test_year"], gap, "the live file" if hist is None else "the 2003+ history file")
+    preds, folds = run_walk_forward(df, h, wf["first_test_year"], gap, lgb_params, train_df=hist)
     preds.to_parquet(data_path("processed") / f"oos_predictions_h{h}.parquet", index=False)
 
     scored = preds[preds[label].notna()]
@@ -53,7 +57,7 @@ def train_horizon(df: pd.DataFrame, h: int, cfg: dict) -> dict:
     _plot_equity(bt, h)
 
     log.info("[h=%d] training final model on all labelled data", h)
-    train = df[df["in_universe"] & df[label].notna()]
+    train = source[source["in_universe"].fillna(False).astype(bool) & source[label].notna()]
     model = lgbm.fit(train, label, lgb_params)
     importance = lgbm.feature_importance(model)
     lgbm.save(model, MODELS_DIR / f"lgbm_h{h}", {
@@ -63,6 +67,7 @@ def train_horizon(df: pd.DataFrame, h: int, cfg: dict) -> dict:
         "train_rows": len(train),
         "train_start": train["date"].min().date(),
         "train_end": train["date"].max().date(),
+        "train_data": "history (ksestocks 2003-2013 + PSX files)" if hist is not None else "PSX files",
         "params": lgb_params,
         "walk_forward_overall": overall,
     })
@@ -113,7 +118,7 @@ def _fmt(df: pd.DataFrame) -> str:
     return df.to_markdown(floatfmt=".4f")
 
 
-def write_report(results: dict[int, dict], cfg: dict) -> None:
+def write_report(results: dict[int, dict], cfg: dict, name: str = "model_baseline.md") -> None:
     bt = cfg["backtest"]
     lines = [
         "# LightGBM Baseline: Walk-Forward Results",
@@ -167,7 +172,7 @@ def write_report(results: dict[int, dict], cfg: dict) -> None:
             r["importance"].head(15).to_markdown(index=False, floatfmt=".3f"),
             "",
         ]
-    (REPORTS_DIR / "model_baseline.md").write_text("\n".join(lines), encoding="utf-8")
+    (REPORTS_DIR / name).write_text("\n".join(lines), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -178,9 +183,21 @@ def main(argv: list[str] | None = None) -> None:
     horizons = [args.horizon] if args.horizon else cfg["label"]["horizons"]
 
     df = pd.read_parquet(data_path("processed") / FEATURES_FILE)
-    results = {h: train_horizon(df, h, cfg) for h in horizons}
-    write_report(results, cfg)
-    log.info("Report: %s", REPORTS_DIR / "model_baseline.md")
+    history_horizons = set(cfg["live"].get("history_horizons", []))
+    hist = None
+    if history_horizons & set(horizons):
+        from psx_ai.data.history import history_dir
+
+        hist = pd.read_parquet(history_dir() / FEATURES_FILE)
+        if hist["date"].max() != df["date"].max():
+            raise ValueError(f"history file ends {hist['date'].max().date()}, live file "
+                             f"{df['date'].max().date()}: rebuild it (python -m psx_ai.data.history)")
+    results = {h: train_horizon(df, h, cfg, hist if h in history_horizons else None) for h in horizons}
+    # Training only some horizons must not replace the report of all of them.
+    name = "model_baseline.md" if set(horizons) == set(cfg["label"]["horizons"]) else \
+        f"model_baseline_h{'_'.join(map(str, horizons))}.md"
+    write_report(results, cfg, name)
+    log.info("Report: %s", REPORTS_DIR / name)
 
 
 if __name__ == "__main__":

@@ -42,7 +42,8 @@ export function AIPrediction() {
           <h1 className="page-title" style={{ margin: 0 }}>AI Predictions</h1>
           <div className="muted">
             Nova, our AI model, ranks the 150 most liquid PSX stocks by their chance of beating the
-            median stock, using price, volume and technical patterns since 2014.
+            median stock, using price, volume and technical patterns (since 2003 for the 1-week,
+            6-month and 12-month views, since 2014 for the others).
           </div>
         </div>
         <div className="ai-confidence">

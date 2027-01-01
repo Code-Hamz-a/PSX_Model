@@ -39,15 +39,20 @@ def walk_forward_folds(dates: pd.Series, first_test_year: int, gap: int) -> Iter
 
 
 def run_walk_forward(
-    df: pd.DataFrame, horizon: int, first_test_year: int, gap: int, params: dict
+    df: pd.DataFrame, horizon: int, first_test_year: int, gap: int, params: dict,
+    train_df: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return out-of-sample predictions and per-fold metrics."""
+    """Return out-of-sample predictions and per-fold metrics.
+
+    Folds and test rows always come from ``df``. With ``train_df`` (the 2003+ history file,
+    Try 12), each fold trains on its universe rows up to the same train_end instead."""
     label, fwd = f"label_{horizon}", f"fwd_ret_{horizon}"
     uni = df[df["in_universe"]]
+    train_uni = uni if train_df is None else train_df[train_df["in_universe"].fillna(False).astype(bool)]
     preds, metrics = [], []
 
     for fold in walk_forward_folds(uni["date"], first_test_year, gap):
-        train = uni[(uni["date"] <= fold.train_end) & uni[label].notna()]
+        train = train_uni[(train_uni["date"] <= fold.train_end) & train_uni[label].notna()]
         test = uni[(uni["date"] >= fold.test_start) & (uni["date"] <= fold.test_end)]
         model = lgbm.fit(train, label, params)
 

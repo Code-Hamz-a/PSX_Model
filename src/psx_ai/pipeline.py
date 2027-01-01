@@ -72,6 +72,11 @@ def run_daily(retrain: bool = False) -> None:
         from psx_ai.models.ensemble import evaluate_ensemble
         from psx_ai.models.train import main as train_main  # heavy import, only when needed
 
+        if load_config("model")["live"].get("history_horizons"):
+            from psx_ai.data import history
+
+            # 2003+ training file for those horizons, rebuilt with the new PSX sessions.
+            steps.append(("history data", history.build))
         steps.append(("train", lambda: train_main([])))
         steps.append(("evaluate ensemble", evaluate_ensemble))
     steps.append(("predict", predict_latest))

@@ -43,6 +43,13 @@ live:
   # the DL model's training data is older than max_age_days (retrain it on Colab monthly).
   dl_model: dl_lstm
   max_age_days: 60
+  # LightGBM for these horizons trains on data/processed/history/features.parquet (ksestocks
+  # 2003-2013 joined to the PSX files, psx_ai.data.history) instead of the live file; folds,
+  # test rows and today's predictions still use the live file. Try 12 (Test H) passed the gate
+  # on 5, 126 and 252 (reports/history_experiment_h1_5_20_63_126_252.md); the user chose h5
+  # first on 2027-01-01, then 126 and 252 the same day. The dl_lstm half of h5 is still
+  # trained from 2014 (Colab); 126 and 252 are LightGBM only.
+  history_horizons: [5, 126, 252]
 
 live_check:
   # Phase 8 (psx_ai.evaluation.live): the live track record compares the predictions saved on

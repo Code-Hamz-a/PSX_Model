@@ -103,3 +103,35 @@ def test_forced_suspicious_becomes_a_suspicious_event():
     assert out["adj_event"].tolist() == ["", "suspicious"]
     assert out["adj_ratio"].isna().all()
 
+
+def _panel(start, end, seed):
+    import numpy as np
+
+    from psx_ai.features.technical import FEATURE_COLUMNS
+
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range(start, end)
+    df = pd.DataFrame([(d, f"S{i}") for d in dates for i in range(10)], columns=["date", "symbol"])
+    for col in FEATURE_COLUMNS:
+        df[col] = rng.normal(size=len(df))
+    df["in_universe"] = True
+    df["label_5"] = (df[FEATURE_COLUMNS[0]] > 0).astype(float)
+    df["fwd_ret_5"] = df[FEATURE_COLUMNS[0]] / 100
+    return df
+
+
+def test_walk_forward_trains_on_history_but_scores_the_live_rows():
+    from psx_ai.evaluation.walk_forward import run_walk_forward
+
+    params = {"n_estimators": 5, "min_child_samples": 5, "verbose": -1}
+    live = _panel("2016-01-01", "2019-12-31", 0)
+    hist = pd.concat([_panel("2010-01-01", "2015-12-31", 1), live], ignore_index=True)
+    plain_preds, plain_folds = run_walk_forward(live, 5, 2018, 25, params)
+    preds, folds = run_walk_forward(live, 5, 2018, 25, params, train_df=hist)
+
+    assert list(folds["test_year"]) == list(plain_folds["test_year"]) == [2018, 2019]
+    assert list(folds["train_end"]) == list(plain_folds["train_end"])
+    # Same test rows as without history; more training rows (the 2010-2015 part).
+    pd.testing.assert_frame_equal(preds[["date", "symbol"]], plain_preds[["date", "symbol"]])
+    extra = int((hist["date"] < pd.Timestamp("2016-01-01")).sum())
+    assert list(folds["train_rows"] - plain_folds["train_rows"]) == [extra, extra]
