@@ -240,6 +240,7 @@ experiment:
     - {test: C2, features: "6 announcement text-score features, text model trained on market reaction labels (announcement_text)", result: "not passed on all six horizons (AUC lower on all; h1 -0.0010, worst h252 -0.0121; words added nothing over event type)"}
     - {test: AB3, features: "50/50 blend of Test A and Test B3 out-of-sample predictions (blend; nothing retrained)", result: "not passed on all six horizons (AUC gain below 0.005 on all; h1 +0.0017 in 9 of 9 years and h5 +0.0016 in 7 of 9 with better backtest, but both too small; h63/h126 lower)"}
     - {test: H, features: "same 43 features and LightGBM settings as live, trained from 2003 instead of 2014 (ksestocks 2003-2013; history)", result: "passed on 5, 126, 252 (h5 +0.0053 in 8 of 9 years, CAGR 26.1->35.2%, drawdown -48.3->-29.2%; h126 +0.0360 8/9; h252 +0.0435 8/8); not passed on 1 (+0.0011, 5/9), 20 (+0.0064 but 5/9), 63 (+0.0175 8/9 but CAGR 26.4->21.3%)"}
+    - {test: HB3, features: "Test H (trained from 2003) + Test B3's 23 fundamental ranks; baseline H, and also A on 1, 20, 63 (history_fundamental)", result: "not passed on all six horizons (h1 +0.0012 vs H, 6 of 9 years, +0.0023 vs A, 5 of 9; lower on 5, 20, 63, 126, 252, worst h126 -0.0487)"}
 
 # Phase 8 (live), decided 2026-11-11: no feature group passed the gate (tries above), so the
 # live model is unchanged (LightGBM + dl_lstm on price, volume and market features). None of
@@ -317,3 +318,24 @@ blend:
   source_test: B3
   blend_weight: 0.5
   horizons: [1, 5, 20, 63, 126, 252]
+
+# Try 13 (Test HB3), declared on 2027-01-02 before it was run, on the user's "fundamentals bhi
+# train karna hai": do fundamentals help the model trained from 2003 (try 12)? Baseline Test H =
+# the 43 live features trained on the history file (data/processed/history, 2003 onwards). Test
+# HB3 = the same plus Test B3's 23 fundamental ranks (experiment.test_spec("B3"): 12 SBP, 10 bank,
+# 1 earnings surprise), merged by symbol and date onto both the history file and the live file.
+# Fundamentals exist only from 2014-08 (SBP), 2020 (surprise) and 2021 (banks), and the feature
+# files end 2026-11-06 (not rebuilt for this try), so older and later rows have them missing;
+# LightGBM handles missing values. Both tests train on the history file up to the same train_end
+# as the live walk-forward and score exactly the live file's test rows (as in try 12), with the
+# same settings, folds and gaps. Gate: experiment.gate per horizon, HB3 against H. On 1, 20 and
+# 63, where the live model is still Test A (trained from 2014), HB3 must also pass the same gate
+# against Test A (try 12's saved prob_A). A pass would only make HB3 a live candidate; the user
+# decides before anything live changes.
+history_fundamental:
+  test: HB3
+  baseline: H
+  features_from_test: B3
+  horizons: [1, 5, 20, 63, 126, 252]
+  also_against_A: [1, 20, 63]
+
